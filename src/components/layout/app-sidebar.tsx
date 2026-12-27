@@ -6,7 +6,7 @@ import {
   FolderClosed,
   LogOut,
   Settings,
-  SquarePen,
+  NotebookText,
   Trash2,
   UserRound,
   Users,
@@ -18,9 +18,8 @@ import { usePathname } from "next/navigation"
 import { LinkPending } from "@/components/common/link-pending"
 import { LogoMark } from "@/components/common/logo"
 import { MemberAvatar } from "@/components/common/member-avatar"
-import { NewQuoteButton } from "@/components/layout/new-quote-button"
+import { NewProjectMenu } from "@/components/layout/new-project-menu"
 import { useLogout } from "@/components/sections/auth/logout"
-import { useQuotePreviews } from "@/components/providers/quote-preview-provider"
 import { Button } from "@/components/ui/button"
 import {
   DropdownMenu,
@@ -136,20 +135,18 @@ export function AppSidebar({
   const { logout, pending, failed } = useLogout()
   const { isMobile, open, toggleSidebar } = useSidebar()
   const toggleLabel = open ? "사이드바 접기" : "사이드바 펼치기"
-  const { newDraft } = useQuotePreviews()
-  const isNewQuote = newDraft !== null && pathname === `/quotes/${newDraft.id}`
   const items = [
     {
       label: "프로젝트",
       icon: FolderClosed,
-      active: !isNewQuote && isActivePath(pathname, "/quotes"),
+      active: isActivePath(pathname, "/quotes"),
       render: <Link href="/quotes" onNavigate={guardNavigation} />,
     },
     {
-      label: "새 견적",
-      icon: SquarePen,
-      active: isNewQuote,
-      render: <NewQuoteButton variant="ghost" />,
+      label: "회의록",
+      icon: NotebookText,
+      active: isActivePath(pathname, "/minutes"),
+      render: <Link href="/minutes" onNavigate={guardNavigation} />,
     },
     {
       label: "공급자 정보",
@@ -170,7 +167,7 @@ export function AppSidebar({
       <SidebarHeader className="h-21 shrink-0 flex-row items-center gap-2.5 overflow-hidden pr-4 pl-6 group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:px-0">
         <LogoMark className="group-data-[collapsible=icon]:hidden" />
         <span className="text-[19px] font-bold tracking-[-0.045em] whitespace-nowrap group-data-[collapsible=icon]:sr-only">
-          견적 관리
+          업무 관리
         </span>
         {isMobile ? (
           <SheetClose
@@ -199,8 +196,11 @@ export function AppSidebar({
       </SidebarHeader>
 
       <SidebarContent className="p-4 group-data-[collapsible=icon]:px-2">
-        <nav aria-label="견적 관리">
+        <nav aria-label="업무 관리">
           <SidebarMenu className="gap-1.5">
+            <SidebarMenuItem className="mb-3">
+              <NewProjectMenu sidebar />
+            </SidebarMenuItem>
             {items.map(({ label, icon: Icon, active, render }) => (
               <SidebarMenuItem key={label}>
                 <SidebarMenuButton

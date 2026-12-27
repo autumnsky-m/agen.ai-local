@@ -177,11 +177,15 @@ export function NewFolderDialog({ folders }: { folders: ProjectFolder[] }) {
             type="button"
             variant="outline"
             size="lg"
-            className="h-10 font-semibold max-[375px]:px-2 max-sm:gap-1 max-sm:px-2.5 max-[375px]:[&_svg]:hidden"
+            className="h-10 font-semibold max-[408px]:px-2 max-[352px]:size-10 max-sm:gap-1 max-sm:px-2.5"
           />
         }
       >
-        <FolderPlus aria-hidden className="size-[18px]" />새 폴더
+        <FolderPlus
+          aria-hidden
+          className="size-[18px] min-[352px]:max-[408px]:hidden"
+        />
+        <span className="max-[352px]:sr-only">새 폴더</span>
       </DialogTrigger>
       <DialogContent
         showCloseButton={false}

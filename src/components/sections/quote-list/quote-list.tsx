@@ -1,18 +1,17 @@
 "use client"
 
-import { ChevronRight, Plus, Search, X } from "lucide-react"
+import { ChevronRight } from "lucide-react"
 import Link from "next/link"
 import { useRouter, useSearchParams } from "next/navigation"
 import { useEffect, useRef, useState, type RefObject } from "react"
 import { useDebounceValue } from "usehooks-ts"
 
-import { NewQuoteButton } from "@/components/layout/new-quote-button"
+import { ListSearch } from "@/components/common/list-search"
+import { NewProjectMenu } from "@/components/layout/new-project-menu"
 import { OperatorPageHeader } from "@/components/layout/operator-page-header"
 import { QuoteListEmpty } from "@/components/layout/quote-list-empty"
 import { useQuotePreviews } from "@/components/providers/quote-preview-provider"
 import { useRefreshOnReturn } from "@/hooks/use-refresh-on-return"
-import { Button } from "@/components/ui/button"
-import { Input } from "@/components/ui/input"
 import { formatNumber } from "@/lib/format"
 import {
   groupProjects,
@@ -141,7 +140,7 @@ function ProjectBrowser({
               </span>
             </span>
           ) : (
-            <span className="whitespace-nowrap max-[375px]:text-base">
+            <span className="whitespace-nowrap max-[352px]:text-sm min-[352px]:max-[408px]:text-base">
               프로젝트
             </span>
           )
@@ -150,12 +149,7 @@ function ProjectBrowser({
         actions={
           <>
             {!current && <NewFolderDialog folders={folders} />}
-            <NewQuoteButton
-              size="lg"
-              className="h-10 font-semibold max-[375px]:px-2 max-sm:gap-1 max-sm:px-2.5 sm:px-4 max-[375px]:[&_svg]:hidden"
-            >
-              <Plus aria-hidden className="size-[18px]" />새 견적
-            </NewQuoteButton>
+            <NewProjectMenu />
           </>
         }
       />
@@ -168,43 +162,18 @@ function ProjectBrowser({
               {current ? "건" : ""}
             </span>
           </h2>
-          <div role="search" className="relative w-full @lg:w-[22rem]">
-            <Search
-              aria-hidden
-              className="pointer-events-none absolute top-1/2 left-3 size-[17px] -translate-y-1/2 text-muted-foreground"
-            />
-            <Input
-              ref={searchRef}
-              type="search"
-              value={search}
-              onChange={(event) => setSearch(event.target.value)}
-              onKeyDown={(event) => {
-                if (event.key === "Escape" && !event.nativeEvent.isComposing)
-                  clearSearch()
-              }}
-              aria-label={
-                current ? "폴더 내 검색" : "프로젝트명, 견적명, 광고주 검색"
-              }
-              placeholder={
-                current
-                  ? "폴더 내 견적명, 광고주 검색"
-                  : "프로젝트·견적명·광고주 검색"
-              }
-              className="rounded-[10px] border-input/75 pr-10 pl-10 [&::-webkit-search-cancel-button]:hidden"
-            />
-            {search && (
-              <Button
-                type="button"
-                size="icon"
-                variant="ghost"
-                aria-label="검색어 지우기"
-                onClick={clearSearch}
-                className="absolute top-1/2 right-1 -translate-y-1/2 text-muted-foreground"
-              >
-                <X aria-hidden />
-              </Button>
-            )}
-          </div>
+          <ListSearch
+            searchRef={searchRef}
+            value={search}
+            onChange={setSearch}
+            onClear={clearSearch}
+            label={current ? "폴더 내 검색" : "프로젝트명, 견적명, 광고주 검색"}
+            placeholder={
+              current
+                ? "폴더 내 견적명, 광고주 검색"
+                : "프로젝트·견적명·광고주 검색"
+            }
+          />
           <span role="status" className="sr-only">
             {query &&
               `검색 결과 폴더 ${filteredFolders.length}개, 견적 ${visible.length}건`}
