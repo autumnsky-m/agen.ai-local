@@ -47,7 +47,7 @@
 | 견적서 PDF | 현재 안 1개를 A4 PDF 파일로 내려줌 (화면 없는 파일 응답) | 한글 A4 세로, 반복 표 머리글과 쪽수, 발행 당시 공급자 정보와 만료 표시 |
 | 안내 · 찾을 수 없음 · 오류 | 첫 화면과 열 수 없는 링크, 일시적인 장애 안내 | 국문 안내, 첫 화면 로그인 링크, 일반·전역 오류의 다시 시도와 담당자 문의 안내 |
 
-첫 화면(`/`)은 로그인 및 승인 상태에 따라 로그인, 가입 상태 또는 프로젝트 화면으로 이동합니다. 잘못된 주소, 이전 예시 주소, 작성 중이거나 발행을 취소한 견적은 같은 안내를 표시합니다. 저장소에 문제가 있으면 **다시 시도**를 누를 수 있습니다. 담당자 연락처는 배포 전에 확정합니다. [고객 링크 검증](tasks/016-customer-link.md)
+첫 화면(`/`)은 로그인 및 승인 상태에 따라 로그인, 가입 상태 또는 프로젝트 화면으로 이동합니다. 잘못된 주소, 이전 예시 주소, 작성 중이거나 발행을 취소한 견적은 같은 안내를 표시합니다. 저장소에 문제가 있으면 **다시 시도**를 누를 수 있습니다. Agen.AI의 오류 화면은 연락처를 공개하지 않고 견적서를 보낸 담당자에게 문의하도록 안내합니다. [고객 링크 검증](tasks/016-customer-link.md)
 
 공급자 정보는 `/supplier`와 견적 작성 화면에서 수정할 수 있습니다. 저장하면 작성 중인 견적에 공통으로 적용되며, 발행한 견적은 발행 당시 정보를 유지합니다. 사업자 등록번호·전화·팩스에는 숫자와 하이픈(-)만 허용하고, 빈칸은 견적서에서 숨깁니다. 법인명은 견적을 발행할 때 필요합니다.
 
@@ -140,6 +140,15 @@ npm run dev                  # http://localhost:3000
 | `SLACK_WEBHOOK_URL`, `SLACK_MENTION_USER_ID` | (선택) Claude Code Slack 알림용. 앱은 쓰지 않습니다. 아래 "Claude Code Slack 알림" 참고 |
 
 Supabase 설정은 [Task 020](tasks/020-supabase-project.md)을 참고해 `.env.local`에 입력합니다. 값이 없으면 업무 화면과 고객 견적을 조회할 수 없습니다.
+
+### Vercel에서 개인 검증용으로 배포하기
+
+1. GitHub의 검토한 `main` 커밋만 연결합니다. 개인 자료와 로컬 설정이 있는 작업 폴더는 업로드하지 않습니다. [Hobby 이용 범위](https://vercel.com/legal/terms)를 확인하고 회사 영업에 사용하기 전에 요금제를 다시 검토하세요.
+2. Vercel 프로젝트의 **Settings → Environment Variables**에서 위 표의 `NEXT_PUBLIC_SITE_URL`, `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, `SUPABASE_SECRET_KEY` 네 개만 **Production**에 등록합니다. 서버 키는 [Secret 또는 Sensitive](https://vercel.com/docs/environment-variables/sensitive-environment-variables)로 저장합니다. Preview와 Development에는 업무 DB 키를 넣지 않습니다. 첫 주소는 프로젝트의 **Domains**에서 정한 HTTPS 기본 주소이고 끝에 슬래시를 붙이지 않습니다.
+3. Next.js 기본 빌드를 사용합니다. 함수 지역은 [서울 icn1](https://vercel.com/docs/regions)로 설정했습니다. 배포한 주소와 사이트 주소가 다르면 사이트 주소를 고치고 다시 배포합니다. 공개 변수는 빌드 시점에 반영됩니다.
+4. Supabase의 **Authentication → URL Configuration**에서 Site URL은 배포 주소로, Redirect URLs는 같은 주소에 `/auth/callback`을 붙여 등록합니다. Google Auth Platform에서 이 앱의 웹 클라이언트를 열고 승인된 JavaScript 원본에 배포 주소를 추가합니다. [Google 리디렉션 URI는 Supabase가 제공한 콜백](https://supabase.com/docs/guides/auth/social-sign-in/auth-google)을 사용합니다.
+5. 시크릿 창에서 로그인, 견적 저장·발행, 고객 링크, PDF·Excel과 발행 취소를 확인합니다. 링크가 접속 기록에 남을 수 있으므로 실제 자료를 쓰지 않습니다. 백업은 저장소 밖에 보관하고 [Storage 원본은 별도로 보관](https://supabase.com/docs/guides/platform/backups)합니다.
+6. 이전에 정상 배포한 버전이 있다면 Vercel 프로젝트 **Overview → Production Deployment → Instant Rollback**에서 대상 버전을 확인합니다. [Hobby는 직전 배포로 복원](https://vercel.com/docs/instant-rollback)할 수 있습니다. 데이터베이스 변경과 인증 설정은 별도로 관리합니다.
 
 ## 개발 상태
 
