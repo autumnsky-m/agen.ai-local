@@ -1,0 +1,204 @@
+.document {
+  min-height: 18rem;
+  padding: 1.25rem clamp(1rem, 3vw, 2rem) 2rem;
+  outline: none;
+  cursor: text;
+  line-height: 1.85;
+  font-size: 1rem;
+  overflow-wrap: anywhere;
+  caret-color: var(--primary);
+}
+
+.document > * {
+  position: relative;
+  margin-bottom: 0.35rem;
+  scroll-margin-top: calc(var(--editor-sticky, 0px) + 5rem);
+}
+
+.document > p[data-kind="paragraph"]:only-child:has(> br:only-child)::before {
+  content: "논의한 내용을 입력하거나 붙여넣으세요.";
+  position: absolute;
+  color: var(--muted-foreground);
+  pointer-events: none;
+}
+
+.document > h2,
+.document > h3,
+.document > h4 {
+  font-weight: 700;
+  letter-spacing: -0.025em;
+}
+
+.document > h2 {
+  font-size: 1.35rem;
+}
+
+.document > h3 {
+  font-size: 1.1rem;
+}
+
+.document > h2:not(:first-child) {
+  margin-top: 1.4rem;
+}
+
+.document > h3:not(:first-child) {
+  margin-top: 0.75rem;
+}
+
+.document > h4:not(:first-child) {
+  margin-top: 0.5rem;
+}
+
+.document > [data-kind="bullet"] {
+  padding-left: 1.25rem;
+}
+
+.document > [data-kind="bullet"]::before {
+  content: "•";
+  position: absolute;
+  left: 0.25rem;
+  color: var(--primary);
+}
+
+.document > [data-kind="number"] {
+  padding-left: 1.75rem;
+}
+
+.document > [data-kind="number"]::before {
+  content: attr(data-number) ".";
+  position: absolute;
+  left: 0.25rem;
+  color: var(--primary);
+  font-variant-numeric: tabular-nums;
+}
+
+.document > [data-kind="check"] {
+  padding-left: 1.75rem;
+}
+
+.document > [data-checked="true"] {
+  color: var(--muted-foreground);
+  text-decoration: line-through;
+}
+
+.document [data-check] {
+  position: absolute;
+  left: 0.1rem;
+  top: 0.4em;
+  width: 1.05rem;
+  height: 1.05rem;
+  border: 1.5px solid var(--muted-foreground);
+  border-radius: 0.3rem;
+  background: var(--card);
+  cursor: pointer;
+  user-select: none;
+}
+
+/* 작은 상자를 손가락으로도 누를 수 있게 누르는 영역을 넓힙니다. */
+.document [data-check]::before {
+  content: "";
+  position: absolute;
+  inset: -0.5rem;
+}
+
+.document [data-check][aria-checked="true"] {
+  border-color: var(--primary);
+  background: var(--primary);
+}
+
+.document [data-check][aria-checked="true"]::after {
+  content: "";
+  position: absolute;
+  left: 0.29rem;
+  top: 0.1rem;
+  width: 0.3rem;
+  height: 0.6rem;
+  border: solid var(--primary-foreground);
+  border-width: 0 2px 2px 0;
+  transform: rotate(45deg);
+}
+
+.document > blockquote {
+  border-left: 3px solid var(--primary);
+  padding-left: 0.9rem;
+  color: var(--muted-foreground);
+}
+
+.document > pre {
+  background: var(--muted);
+  border-radius: 0.5rem;
+  padding: 0.6rem 0.9rem;
+  /* 한글은 앱 글꼴로, 영문·숫자·기호는 고정폭으로 보입니다. */
+  font-family: ui-monospace, Consolas, var(--font-noto-sans-kr), monospace;
+  font-size: 0.9rem;
+  white-space: pre-wrap;
+}
+
+/* 이어지는 코드 줄은 한 덩어리로 보이게 붙입니다. */
+.document > pre + pre {
+  margin-top: -0.35rem;
+  border-top-left-radius: 0;
+  border-top-right-radius: 0;
+}
+
+.document > hr {
+  height: 1.25rem;
+  border: 0;
+  background: linear-gradient(var(--border), var(--border)) center / 100% 2px
+    no-repeat;
+}
+
+.document > hr:global(.ProseMirror-selectednode) {
+  outline: 2px solid var(--ring);
+}
+
+.document a {
+  color: var(--primary);
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+
+.document mark {
+  background: color-mix(in oklab, #facc15 45%, transparent);
+  color: inherit;
+  border-radius: 0.2rem;
+}
+
+.document code {
+  background: var(--muted);
+  border-radius: 0.3rem;
+  padding: 0.1rem 0.3rem;
+  /* 한글은 앱 글꼴로, 영문·숫자·기호는 고정폭으로 보입니다. */
+  font-family: ui-monospace, Consolas, var(--font-noto-sans-kr), monospace;
+  font-size: 0.9em;
+}
+
+.document > [data-indent="1"] {
+  margin-left: 1.25rem;
+}
+
+.document > [data-indent="2"] {
+  margin-left: 2.5rem;
+}
+
+.document > [data-role]::before {
+  content: attr(data-role);
+  vertical-align: middle;
+  color: var(--accent-foreground);
+  background: var(--accent);
+  font-size: 0.8rem;
+  border-radius: 0.4rem;
+  margin-right: 0.6rem;
+  padding: 0.2rem 0.45rem;
+}
+
+.document > [data-note]::after {
+  content: "비고  " attr(data-note);
+  display: block;
+  max-height: 3.5rem;
+  overflow: hidden;
+  color: var(--muted-foreground);
+  font-size: 0.9rem;
+  font-weight: 400;
+  letter-spacing: normal;
+}

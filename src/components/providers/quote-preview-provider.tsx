@@ -1,6 +1,6 @@
 "use client"
 
-import { useRouter, useSearchParams } from "next/navigation"
+import { usePathname, useRouter, useSearchParams } from "next/navigation"
 import {
   createContext,
   useContext,
@@ -13,6 +13,7 @@ import {
 import { toast } from "sonner"
 import { useIsClient } from "usehooks-ts"
 
+import { useSidebar } from "@/components/ui/sidebar"
 import { quoteDraftIds } from "@/hooks/use-quote-draft"
 import { confirmLeave } from "@/hooks/use-unsaved-guard"
 import {
@@ -29,6 +30,7 @@ type PreviewState = {
   newDraft: { id: string; suggestedTitle?: string } | null
   finishDraft: (id: string) => void
   openDraft: (source?: QuoteListRow) => void
+  startOpening: (work: () => void | Promise<void>) => void
   opening: boolean
 }
 
@@ -44,11 +46,14 @@ function rememberedProject(key: string) {
   }
 }
 
-// 폴더 탐색과 새 견적 작성 상태만 이 탭에서 관리합니다.
+// 두 문서의 진입점이 폴더 위치와 한 번에 한 건만 여는 잠금을 공유합니다.
 export function QuotePreviewProvider({ children }: { children: ReactNode }) {
   // 주소에는 행사명 대신 현재 탭에서만 쓰는 식별자를 넣습니다.
   const [visited, setVisited] = useState(new Map<string, string>())
-  const projectKey = useSearchParams().get("project")
+  const pathname = usePathname()
+  const searchParams = useSearchParams()
+  const projectKey = pathname === "/quotes" ? searchParams.get("project") : null
+  const { setOpenMobile } = useSidebar()
   const isClient = useIsClient()
   const activeProject =
     projectKey && isClient
@@ -79,12 +84,22 @@ export function QuotePreviewProvider({ children }: { children: ReactNode }) {
     setNewDraft((draft) => (draft?.id === id ? null : draft))
   }
 
-  function openDraft(source?: QuoteListRow) {
-    // 상단과 사이드바를 연달아 눌러도 첫 요청만 보냅니다.
+  function startOpening(work: () => void | Promise<void>) {
     if (opening || openingRef.current) return
     if (!confirmLeave()) return
     openingRef.current = true
+    setOpenMobile(false)
     startTransition(async () => {
+      try {
+        await work()
+      } finally {
+        openingRef.current = false
+      }
+    })
+  }
+
+  function openDraft(source?: QuoteListRow) {
+    startOpening(async () => {
       const message = source
         ? "견적을 복제하지 못했습니다. 다시 시도해 주세요."
         : "새 견적을 만들지 못했습니다. 다시 시도해 주세요."
@@ -104,8 +119,6 @@ export function QuotePreviewProvider({ children }: { children: ReactNode }) {
         router.push(`/quotes/${id}`)
       } catch {
         toast.error(message)
-      } finally {
-        openingRef.current = false
       }
     })
   }
@@ -114,6 +127,7 @@ export function QuotePreviewProvider({ children }: { children: ReactNode }) {
     <PreviewContext
       value={{
         openDraft,
+        startOpening,
         opening,
         newDraft,
         finishDraft,
