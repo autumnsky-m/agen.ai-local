@@ -1,7 +1,9 @@
 "use client"
 
+import { PublicShell } from "@/components/layout/public-shell"
 import { LoadError, loadErrorTitle } from "@/components/sections/load-error"
 import { notoSansKr } from "@/config/fonts"
+import { siteConfig } from "@/config/site"
 
 import "./globals.css"
 
@@ -14,13 +16,14 @@ export default function GlobalError({
 }) {
   return (
     <html lang="ko" className={`${notoSansKr.variable} h-full antialiased`}>
-      <body className="flex flex-col">
+      <body className="flex min-h-svh flex-col">
         {/* 루트의 metadata를 상속받지 않으므로 제목과 검색 제외 지시를 직접 둡니다(PRD F014). */}
-        <title>{loadErrorTitle}</title>
+        <title>{`${loadErrorTitle} | ${siteConfig.name}`}</title>
+        <link rel="icon" href="/favicon.ico" />
         <meta name="robots" content="noindex, nofollow, noarchive" />
-        <main className="flex min-h-svh flex-1 flex-col items-center justify-center">
+        <PublicShell>
           <LoadError retry={retry} />
-        </main>
+        </PublicShell>
       </body>
     </html>
   )

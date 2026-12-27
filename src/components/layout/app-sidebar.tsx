@@ -168,7 +168,7 @@ export function AppSidebar({
   return (
     <Sidebar collapsible="icon" className="group-data-[side=left]:border-r-0">
       <SidebarHeader className="h-21 shrink-0 flex-row items-center gap-2.5 overflow-hidden pr-4 pl-6 group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:px-0">
-        <LogoMark className="size-9 rounded-[11px] group-data-[collapsible=icon]:hidden [&_svg]:size-5" />
+        <LogoMark className="group-data-[collapsible=icon]:hidden" />
         <span className="text-[19px] font-bold tracking-[-0.045em] whitespace-nowrap group-data-[collapsible=icon]:sr-only">
           견적 관리
         </span>

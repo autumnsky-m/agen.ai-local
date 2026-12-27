@@ -1,28 +1,20 @@
-import { FileText } from "lucide-react"
+import Image from "next/image"
 import Link from "next/link"
 
 import { siteConfig } from "@/config/site"
 import { cn } from "@/lib/utils"
 
-/**
- * 로고 마크(아이콘 부분)만 — 로고를 바꾸려면 이 컴포넌트만 수정하세요.
- * 사이트 로고(Logo)가 사용합니다.
- */
+/** 서비스 심벌은 견적서에 들어가는 공급자 로고와 별도로 관리합니다. */
 export function LogoMark({ className }: { className?: string }) {
   return (
-    <span
-      className={cn(
-        "relative flex size-7 shrink-0 items-center justify-center rounded-lg bg-primary text-primary-foreground shadow-xs",
-        className
-      )}
-    >
-      {/* TODO: 발행자의 실제 로고 파일이 정해지면 이 아이콘을 교체 */}
-      <FileText aria-hidden className="size-4 -rotate-6" strokeWidth={1.8} />
-      <span
-        aria-hidden
-        className="absolute right-[14%] bottom-[14%] size-[19%] rounded-full bg-highlight ring-2 ring-primary"
-      />
-    </span>
+    <Image
+      src="/agen-symbol.png"
+      width={36}
+      height={36}
+      alt=""
+      loading="eager"
+      className={cn("size-9 shrink-0", className)}
+    />
   )
 }
 
@@ -36,11 +28,22 @@ type LogoProps = {
 
 /** 사이트 로고 — 기본은 클릭하면 홈으로 이동 */
 export function Logo({ className, showName = true, asLink = true }: LogoProps) {
-  const classes = cn("flex items-center gap-2 font-semibold", className)
+  const classes = cn("inline-flex items-center gap-2", className)
   const content = (
     <>
       <LogoMark />
-      {showName && <span>{siteConfig.name}</span>}
+      {showName ? (
+        <Image
+          src="/agen-wordmark.png"
+          width={94}
+          height={22}
+          alt={siteConfig.name}
+          loading="eager"
+          className="h-[22px] w-auto"
+        />
+      ) : (
+        <span className="sr-only">{siteConfig.name}</span>
+      )}
     </>
   )
 

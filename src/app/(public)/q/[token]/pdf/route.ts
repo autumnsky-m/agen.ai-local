@@ -1,3 +1,4 @@
+import { siteConfig } from "@/config/site"
 import { attachmentHeader, pdfFileName, pdfPlanIndex } from "@/lib/quote/files"
 import { renderQuotePdf } from "@/lib/quote-pdf/document"
 import { exportWait, logExport } from "@/lib/quote-store/export-limit"
@@ -30,12 +31,14 @@ function unavailable(status: 404 | 429 | 503, retryAfter?: number) {
   return new Response(
     `<!doctype html><html lang="ko"><head>
     <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-    <title>${title}</title><style>
+    <title>${title} | ${siteConfig.name}</title><link rel="icon" href="/favicon.ico"><style>
     body{margin:0;padding:20vh 1.5rem 3rem;text-align:center;color:#17243b;font:1rem/1.6 system-ui;word-break:keep-all}
     h1{font-size:1.4rem}p{color:#515d76}a{color:#5146ad}
-    </style></head><body><main><h1>${title}</h1><p>${description}</p>
+    </style></head><body><main>
+    <img src="/agen-symbol.png" alt="${siteConfig.name}" width="48" height="48">
+    <h1>${title}</h1><p>${description}</p>
     ${missing ? "" : '<a href="">다시 시도</a>'}
-    <p>견적서를 보내 드린 담당자에게 문의해 주세요.</p></main></body></html>`,
+    <p>${siteConfig.contact}</p></main></body></html>`,
     {
       status,
       headers: {
