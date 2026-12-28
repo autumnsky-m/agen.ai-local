@@ -187,7 +187,7 @@ function ProjectBrowser({
                 onChange={setSearch}
                 onClear={clearSearch}
                 label="프로젝트명, 견적명, 광고주, 회의명, 작성자 검색"
-                placeholder="프로젝트·문서명·광고주·작성자 검색"
+                placeholder="이름·광고주·작성자 검색"
               />
               <span role="status" className="sr-only">
                 {query &&
