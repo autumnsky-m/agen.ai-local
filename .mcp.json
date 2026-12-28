@@ -23,12 +23,7 @@
     },
     "shrimp-task-manager": {
       "command": "node",
-      "args": ["C:/01.my-aiworkspace/mcp-shrimp-task-manager/dist/index.js"],
-      "env": {
-        "DATA_DIR": "C:/01.my-aiworkspace/invoice-web/shrimp_data",
-        "TEMPLATES_USE": "en",
-        "ENABLE_GUI": "false"
-      }
+      "args": ["scripts/shrimp.mjs"]
     }
   }
 }

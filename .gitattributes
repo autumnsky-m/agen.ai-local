@@ -1,2 +1,4 @@
 # 운영체제와 상관없이 텍스트 파일 줄바꿈을 LF로 통일 (Prettier 기본값과 일치)
 * text=auto eol=lf
+# Windows 명령 프롬프트가 배치 파일의 명령을 온전히 읽도록 합니다.
+START-HERE.cmd text eol=crlf
