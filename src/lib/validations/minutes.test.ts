@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest"
 
-import { emptyMinutes, exampleMinutes } from "@/lib/minutes/examples"
+import { emptyMinutes, minutesFixtures } from "../../../tests/minutes-fixture"
 import {
   minutesByteLimit,
   minutesDraftSchema,
@@ -15,7 +15,7 @@ const valid = (value: unknown) => minutesFormSchema.safeParse(value).success
 
 describe("회의록 입력", () => {
   it("예시에서 목록 전용 값을 뺀 본문을 저장할 수 있다", () => {
-    for (const { id, status, ...fields } of exampleMinutes) {
+    for (const { id, status, ...fields } of minutesFixtures) {
       expect(id).toBeTruthy()
       expect(status).toBeTruthy()
       expect(minutesFormSchema.parse(fields)).toEqual(fields)
@@ -73,7 +73,7 @@ describe("회의록 입력", () => {
   })
 
   it("후속 업무의 상태와 글자 수를 확인하고 기한의 원문을 보존한다", () => {
-    const task = exampleMinutes[0].tasks[0]
+    const task = minutesFixtures[0].tasks[0]
     expect(minutesTaskSchema.parse(task).due).toBe("개막 전날")
     expect(
       valid({ ...body, tasks: [{ ...task, content: "가".repeat(2001) }] })
@@ -97,7 +97,7 @@ describe("회의록 입력", () => {
           ],
         },
       ],
-      tasks: [{ ...exampleMinutes[0].tasks[0], due: "" }],
+      tasks: [{ ...minutesFixtures[0].tasks[0], due: "" }],
     }
     const remaining =
       minutesByteLimit - Buffer.byteLength(JSON.stringify(input))

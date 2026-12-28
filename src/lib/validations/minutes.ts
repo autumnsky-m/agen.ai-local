@@ -4,12 +4,26 @@ import { isSafeLink } from "@/lib/minutes/markdown"
 export const minutesByteLimit = 800 * 1024
 export const minutesMemoLimit = 150_000
 
+export function withinMinutesByteLimit(value: MinutesFormValues) {
+  return (
+    new TextEncoder().encode(JSON.stringify(value)).byteLength <=
+    minutesByteLimit
+  )
+}
+
+export function withinTextLimit(value: string, limit: number) {
+  return (
+    value.length <= limit ||
+    (value.length <= limit * 2 && Array.from(value).length <= limit)
+  )
+}
+
 // 한글·이모지를 모두 문자 단위로 세고 원문 공백과 줄바꿈을 유지합니다.
 function text(label: string, limit: number) {
   return z
     .string()
     .refine(
-      (value) => value.length <= limit || Array.from(value).length <= limit,
+      (value) => withinTextLimit(value, limit),
       `${label} 입력 한도는 ${limit.toLocaleString("ko-KR")}자입니다.`
     )
 }
@@ -122,6 +136,16 @@ export const minutesDraftSchema = z.strictObject({
   remarks: text("특이사항", 5000),
 })
 
+export const publicMinutesSchema = minutesDraftSchema
+  .omit({ title: true, project: true, memo: true })
+  .extend({
+    tasks: z.array(minutesTaskSchema.omit({ id: true, status: true })),
+  })
+
+export const minutesExportSchema = publicMinutesSchema.extend({
+  title: minutesDraftSchema.shape.title,
+})
+
 export const minutesFormSchema = minutesDraftSchema
   .extend({
     title: minutesDraftSchema.shape.title.regex(
@@ -131,9 +155,7 @@ export const minutesFormSchema = minutesDraftSchema
     writtenOn: z.iso.date("작성일을 입력해 주세요."),
   })
   .refine(
-    (value) =>
-      new TextEncoder().encode(JSON.stringify(value)).byteLength <=
-      minutesByteLimit,
+    withinMinutesByteLimit,
     "회의록 전체 용량이 800KiB를 초과했습니다. 내용을 나눠 저장해 주세요."
   )
 

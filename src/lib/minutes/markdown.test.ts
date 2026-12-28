@@ -10,7 +10,7 @@ import {
   minutesDraftSchema,
   type MinutesFormValues,
 } from "@/lib/validations/minutes"
-import { emptyMinutes } from "./examples"
+import { emptyMinutes } from "./empty"
 import { isSafeLink, normalizeLink, parseMarkdown } from "./markdown"
 import {
   fromDocument,

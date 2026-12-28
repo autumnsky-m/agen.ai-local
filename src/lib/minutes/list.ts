@@ -5,7 +5,13 @@ import { minutesLabels } from "./labels"
 
 export type MinutesListRow = Pick<
   MinutesFormValues,
-  "title" | "project" | "author" | "meetingDate" | "startTime" | "endTime"
+  | "title"
+  | "project"
+  | "author"
+  | "meetingDate"
+  | "startTime"
+  | "endTime"
+  | "writtenOn"
 > & {
   id: string
   status: keyof typeof minutesLabels.status
@@ -20,7 +26,10 @@ export function matchesMinutes(row: MinutesListRow, query: string) {
   ].some((value) => matchesProjectText(value, query))
 }
 
-export function meetingTime({ startTime, endTime }: MinutesListRow) {
+export function meetingTime({
+  startTime,
+  endTime,
+}: Pick<MinutesListRow, "startTime" | "endTime">) {
   if (startTime && endTime) return `${startTime}–${endTime}`
   return startTime || (endTime && `${endTime} 종료`)
 }

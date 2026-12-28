@@ -6,7 +6,7 @@ import {
   type Command,
 } from "prosemirror-state"
 import { undo, redo } from "prosemirror-history"
-import { exampleMinutes } from "./examples"
+import { minutesFixtures } from "../../../tests/minutes-fixture"
 import { minutesFormSchema } from "@/lib/validations/minutes"
 import {
   makeState,
@@ -39,7 +39,7 @@ function run(state: EditorState, command: Command) {
 
 describe("한 문서에서 회의 내용 편집", () => {
   it("기존 주제·소주제·비고·역할과 상세 문단을 왕복 변환한다", () => {
-    const topics = exampleMinutes[0].topics
+    const topics = minutesFixtures[0].topics
     expect(fromDocument(toDocument(topics))).toEqual(topics)
     expect(fromDocument(toDocument([]))).toEqual([])
   })
@@ -81,7 +81,7 @@ describe("한 문서에서 회의 내용 편집", () => {
     expect(toDocument(result).eq(state.doc)).toBe(true)
   })
   it("선택한 여러 문단의 들여쓰기를 두 단계로 제한하고 되돌린다", () => {
-    let state = makeState(exampleMinutes[0].topics)
+    let state = makeState(minutesFixtures[0].topics)
     state = state.apply(
       state.tr.setSelection(
         TextSelection.create(state.doc, 1, state.doc.content.size - 1)
@@ -94,7 +94,7 @@ describe("한 문서에서 회의 내용 편집", () => {
   })
   it("주제와 하위 내용을 순서대로 이동하고 역할·비고를 보존한다", () => {
     const topics = [
-      ...exampleMinutes[0].topics,
+      ...minutesFixtures[0].topics,
       { title: "홍보", note: "", role: "" as const, subtopics: [] },
     ]
     const state = makeState(topics)
@@ -200,7 +200,7 @@ describe("한 문서에서 회의 내용 편집", () => {
     expect(hasNotedHeading(makeState([]), "paragraph")).toBe(false)
   })
   it("자유 문단도 1만 자 한도를 지킨다", () => {
-    const { id, status, ...rest } = exampleMinutes[0]
+    const { id, status, ...rest } = minutesFixtures[0]
     expect(id && status).toBeTruthy()
     const check = (n: number) =>
       minutesFormSchema.safeParse({
