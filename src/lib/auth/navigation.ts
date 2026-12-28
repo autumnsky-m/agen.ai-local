@@ -31,6 +31,16 @@ export function returnPath(value: unknown) {
   return "/quotes"
 }
 
+// 저장 같은 POST는 proxy가 돌려보내지 않으므로 보던 화면의 주소로 복귀 경로를 만듭니다.
+export function loginPath(from: string | null, expired = false) {
+  const path =
+    from && URL.canParse(from) ? returnPath(new URL(from).pathname) : "/quotes"
+  const query = new URLSearchParams()
+  if (expired) query.set("error", "expired")
+  if (path !== "/quotes") query.set("next", path)
+  return query.size ? (`/login?${query.toString()}` as const) : "/login"
+}
+
 export function loginOrigin(
   origin: string | null,
   site = process.env.NEXT_PUBLIC_SITE_URL

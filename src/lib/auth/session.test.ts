@@ -9,6 +9,10 @@ const { getClaims, rpc } = vi.hoisted(() => ({
 vi.mock("@/lib/supabase/server", () => ({
   createSupabaseClient: async () => ({ auth: { getClaims }, rpc }),
 }))
+const { referer } = vi.hoisted(() => ({ referer: vi.fn() }))
+vi.mock("next/headers", () => ({
+  headers: async () => ({ get: referer }),
+}))
 
 const member = {
   status: "approved",
@@ -40,6 +44,17 @@ it("세션이 없으면 회원 자료를 요청하지 않는다", async () => {
   getClaims.mockResolvedValue({ data: null })
   expect(await getViewer()).toEqual({ status: "signed-out" })
   expect(rpc).not.toHaveBeenCalled()
+})
+it("저장 중 로그인이 끊기면 보던 문서로 돌아올 주소로 보낸다", async () => {
+  getClaims.mockResolvedValue({ data: null })
+  const id = "282bed38-bd65-4ff3-957e-c80bf58beeda"
+  referer.mockReturnValue(`https://company.example/quotes/${id}`)
+  await expect(requireMember()).rejects.toMatchObject({
+    digest: expect.stringContaining(
+      `/login?error=expired&next=%2Fquotes%2F${id}`
+    ),
+  })
+  expect(referer).toHaveBeenCalledWith("referer")
 })
 it("신청 전에는 Google 이름만 입력에 활용하고 메타데이터 권한을 무시한다", async () => {
   rpc.mockResolvedValue({ data: null, error: null })

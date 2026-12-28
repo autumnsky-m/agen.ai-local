@@ -1,12 +1,13 @@
 import "server-only"
 
+import { headers } from "next/headers"
 import { notFound, redirect } from "next/navigation"
 import { cache } from "react"
 import { z } from "zod"
 
 import { createSupabaseClient } from "@/lib/supabase/server"
 import { photoUrl } from "./account"
-import { homeFor } from "./navigation"
+import { homeFor, loginPath } from "./navigation"
 
 const role = z.enum(["owner", "admin", "member"])
 const membership = z.union([
@@ -63,6 +64,8 @@ export const getViewer = cache(async () => {
 
 export async function requireMember() {
   const viewer = await getViewer()
+  if (viewer.status === "signed-out")
+    redirect(loginPath((await headers()).get("referer"), true))
   if (viewer.status !== "approved") redirect(homeFor(viewer.status))
   return viewer
 }
