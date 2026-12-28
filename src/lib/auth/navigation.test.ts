@@ -1,6 +1,21 @@
 import { describe, expect, it } from "vitest"
 
-import { homeFor, loginOrigin, returnPath } from "./navigation"
+import { homeFor, loginOrigin, loginPath, returnPath } from "./navigation"
+
+it("저장 중 로그인이 끊기면 보던 문서로 돌아오게 한다", () => {
+  const id = "282bed38-bd65-4ff3-957e-c80bf58beeda"
+  expect(loginPath(`https://company.example/quotes/${id}`)).toBe(
+    `/login?next=%2Fquotes%2F${id}`
+  )
+  expect(loginPath("https://company.example/q/secret")).toBe("/login")
+  expect(loginPath("https://company.example/quotes")).toBe("/login")
+  expect(loginPath("잘못된 값")).toBe("/login")
+  expect(loginPath(null)).toBe("/login")
+  expect(loginPath(`https://company.example/minutes/${id}`, true)).toBe(
+    `/login?error=expired&next=%2Fminutes%2F${id}`
+  )
+  expect(loginPath(null, true)).toBe("/login?error=expired")
+})
 
 describe("Google 로그인 복귀", () => {
   it.each([
