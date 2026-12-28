@@ -39,7 +39,7 @@ export function MeetingMemo({
         className="-mt-1 text-xs leading-5 break-keep text-muted-foreground"
       >
         TXT · SRT · DOCX · 최대 10MB{" "}
-        <span className="ml-1 inline-block">파일에서 글자만 가져옵니다.</span>
+        <span className="inline-block">파일에서 글자만 가져옵니다.</span>
       </p>
       <Controller
         name="memo"
