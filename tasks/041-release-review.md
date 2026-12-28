@@ -6,7 +6,7 @@ Task 041(기존 회의록과 비교하고 배포)의 완료 기록이 아니라,
 
 ## 배포 후 검토 (팀원 사용 전)
 
-배포 커밋 `e25ed25`를 운영 주소에서 대표와 새 팀원(두 번째 Google 계정) 두 창으로 확인했습니다. 수정분은 아직 커밋·배포하지 않았습니다.
+배포 커밋 `e25ed25`를 운영 주소에서 대표와 새 팀원(두 번째 Google 계정) 두 창으로 확인했습니다. 수정분은 `feat/minutes`에 커밋했고 아직 배포하지 않았습니다.
 
 ### 고친 것
 
@@ -59,12 +59,14 @@ Task 041(기존 회의록과 비교하고 배포)의 완료 기록이 아니라,
 
 `npm run check-all` 통과(테스트 470개), `npm run build` 통과. `code-reviewer` 첫 검토는 Critical 0건, Warning 0건, 제안 3건(로그인 만료 안내, 테스트, 복사 실패 안내)이었고 셋 다 반영했습니다. 재검토 결과는 Critical 0건, Warning 0건입니다.
 
-### 배포할 파일
+### 배포에 옮길 커밋
 
-`feat/minutes`의 이력은 `main`과 다릅니다. 배포할 때 `main` 대비 달라진 앱 파일 12개를 옮깁니다. DB와 패키지 변경은 없습니다.
+`feat/minutes`의 이력은 `main`과 다르므로 브랜치를 통째로 병합하지 않고, 아래 커밋 4개만 순서대로 `main`에 체리픽합니다. 앱·테스트 파일 12개만 바뀌며 DB와 패키지 변경은 없습니다. 임시 작업 폴더에서 `e25ed25` 위에 옮겼을 때 충돌이 없었고 `npm run check-all`(470개)이 통과했습니다.
 
-- 새 파일: `src/lib/auth/in-app.ts`, `src/lib/auth/in-app.test.ts`, `src/components/sections/auth/in-app-notice.tsx`, `src/lib/quote-excel/layout.test.ts`
-- 수정: `src/app/(public)/login/page.tsx`, `src/lib/auth/navigation.ts`, `src/lib/auth/navigation.test.ts`, `src/lib/auth/session.ts`, `src/lib/auth/session.test.ts`, `src/lib/quote-excel/layout.ts`, `src/components/sections/quote-list/quote-list.tsx`, `src/components/sections/minutes-editor/meeting-memo.tsx`
+1. `393b504` 저장 중 로그인이 끊기면 보던 문서로 복귀
+2. `97b307a` 카카오톡 로그인 안내
+3. `b87a061` Excel 장소 표시
+4. `4222034` 좁은 화면의 안내 문구와 여백
 
 ## 배포 전 검토
 
