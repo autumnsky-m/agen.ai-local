@@ -1,9 +1,13 @@
 import type { Metadata } from "next"
+import { headers } from "next/headers"
 import { redirect } from "next/navigation"
 
 import { GoogleButton } from "@/components/common/google-button"
 import { AuthFrame } from "@/components/sections/auth/auth-frame"
-import { homeFor, returnPath } from "@/lib/auth/navigation"
+import { InAppNotice } from "@/components/sections/auth/in-app-notice"
+import { siteConfig } from "@/config/site"
+import { isKakaoTalk } from "@/lib/auth/in-app"
+import { homeFor, loginPath, returnPath } from "@/lib/auth/navigation"
 import { getViewer } from "@/lib/auth/session"
 
 export const metadata: Metadata = { title: "로그인" }
@@ -29,6 +33,12 @@ export default async function LoginPage({ searchParams }: PageProps<"/login">) {
     typeof key === "string" && Object.hasOwn(messages, key)
       ? messages[key as keyof typeof messages]
       : null
+  const inApp = isKakaoTalk((await headers()).get("user-agent"))
+  const path = returnPath(next)
+  const loginUrl = new URL(
+    loginPath(new URL(path, siteConfig.url).href),
+    siteConfig.url
+  ).href
   return (
     <AuthFrame
       title="로그인"
@@ -51,7 +61,7 @@ export default async function LoginPage({ searchParams }: PageProps<"/login">) {
           {message}
         </p>
       )}
-      <GoogleButton next={returnPath(next)} />
+      {inApp ? <InAppNotice url={loginUrl} /> : <GoogleButton next={path} />}
       <p className="text-sm leading-6 break-keep text-muted-foreground">
         처음 방문하셨나요? Google 인증 후 이름을 확인해 가입을 신청하세요. 대표
         관리자가 승인하면 이용할 수 있습니다.
