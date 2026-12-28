@@ -1,4 +1,4 @@
-import { siteConfig } from "@/config/site"
+import { publicPdfHeaders, unavailable } from "@/lib/public-pdf"
 import { attachmentHeader, pdfFileName, pdfPlanIndex } from "@/lib/quote/files"
 import { renderQuotePdf } from "@/lib/quote-pdf/document"
 import { exportWait, logExport } from "@/lib/quote-store/export-limit"
@@ -6,49 +6,6 @@ import { quoteStore } from "@/lib/quote-store/store"
 
 export const runtime = "nodejs"
 export const dynamic = "force-dynamic"
-
-const headers = {
-  "Cache-Control": "private, no-store",
-  "X-Robots-Tag": "noindex, nofollow, noarchive",
-  "Referrer-Policy": "no-referrer",
-}
-
-// 실패 응답은 다운로드로 처리되지 않도록 고정 문구만 담은 HTML로 보냅니다.
-function unavailable(status: 404 | 429 | 503, retryAfter?: number) {
-  const missing = status === 404
-  const title =
-    status === 429
-      ? "PDF 다운로드 요청이 많습니다"
-      : missing
-        ? "링크가 올바르지 않거나 더 이상 사용할 수 없습니다"
-        : "일시적으로 불러오지 못했습니다"
-  const description =
-    status === 429
-      ? `이 링크에서 1분에 20회까지 다운로드할 수 있습니다. ${retryAfter}초 후 다시 시도해 주세요.`
-      : missing
-        ? "받으신 링크가 맞는지 다시 확인해 주세요."
-        : "잠시 후 다시 시도해 주세요."
-  return new Response(
-    `<!doctype html><html lang="ko"><head>
-    <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-    <title>${title} | ${siteConfig.name}</title><link rel="icon" href="/favicon.ico"><style>
-    body{margin:0;padding:20vh 1.5rem 3rem;text-align:center;color:#17243b;font:1rem/1.6 system-ui;word-break:keep-all}
-    h1{font-size:1.4rem}p{color:#515d76}a{color:#5146ad}
-    </style></head><body><main>
-    <img src="/agen-symbol.png" alt="${siteConfig.name}" width="48" height="48">
-    <h1>${title}</h1><p>${description}</p>
-    ${missing ? "" : '<a href="">다시 시도</a>'}
-    <p>${siteConfig.contact}</p></main></body></html>`,
-    {
-      status,
-      headers: {
-        ...headers,
-        ...(retryAfter ? { "Retry-After": String(retryAfter) } : {}),
-        "Content-Type": "text/html; charset=utf-8",
-      },
-    }
-  )
-}
 
 export async function GET(
   request: Request,
@@ -82,7 +39,7 @@ export async function GET(
     )
     return new Response(new Uint8Array(buffer), {
       headers: {
-        ...headers,
+        ...publicPdfHeaders,
         "Content-Type": "application/pdf",
         "Content-Disposition": attachmentHeader(name, "quotation.pdf"),
       },
