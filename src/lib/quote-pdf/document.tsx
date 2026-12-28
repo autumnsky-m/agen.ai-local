@@ -13,9 +13,10 @@ import {
 import { formatCurrency, formatDate, formatPercent } from "@/lib/format"
 import { quoteLabels as labels } from "@/lib/quote/labels"
 import type { CustomerQuote } from "@/lib/quote/types"
+import { groupItems } from "@/lib/quote/group-items"
 import { pngPrefix } from "@/lib/supplier-images"
 
-import { family } from "./fonts"
+import { family, fitFonts } from "./fonts"
 import { ItemTable } from "./item-table"
 
 type Plan = CustomerQuote["plans"][number]
@@ -319,16 +320,29 @@ function pageCounter({
   )
 }
 
-export function renderQuotePdf(quote: CustomerQuote, plan: Plan) {
+// 글자를 바꾼 뒤 묶으면 이름이 같아진 구분이 합쳐지므로 원본으로 먼저 묶습니다.
+export function printableQuote(quote: CustomerQuote, plan: Plan) {
+  return fitFonts({ quote, plan, groups: groupItems(plan.items) })
+}
+
+export async function renderQuotePdf(source: CustomerQuote, selected: Plan) {
+  const {
+    value: { quote, plan, groups },
+    fontFamily,
+  } = await printableQuote(source, selected)
   // 여러 쪽에 걸친 안내문에는 품목표 머리글을 반복하지 않습니다.
   const longNotice =
     quote.notice.length > 240 || quote.notice.split("\n").length > 12
   const totals = <Totals quote={quote} plan={plan} wrap={longNotice} />
   return renderToBuffer(
     <Document title={labels.heading} language="ko">
-      <Page size="A4" style={styles.page}>
+      <Page size="A4" style={[styles.page, { fontFamily }]}>
         <Overview quote={quote} plan={plan} />
-        <ItemTable plan={plan} columnWidths={quote.columnWidths}>
+        <ItemTable
+          groups={groups}
+          amounts={plan.amounts.categorySubtotals}
+          columnWidths={quote.columnWidths}
+        >
           {!longNotice && totals}
         </ItemTable>
         {longNotice && totals}

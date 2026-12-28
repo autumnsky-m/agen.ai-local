@@ -24,7 +24,10 @@ const nextConfig: NextConfig = {
   reactCompiler: true,
   serverExternalPackages: ["@react-pdf/renderer"],
   outputFileTracingIncludes: {
-    "/q/*/pdf": ["./assets/fonts/pretendard/*"],
+    "/q/*/pdf": [
+      "./assets/fonts/pretendard/*",
+      "./assets/fonts/noto-sans-kr/*",
+    ],
   },
   // 고객 링크의 토큰과 로그인 복귀 코드가 개발 서버 요청 기록에 남지 않도록 합니다.
   logging: {
