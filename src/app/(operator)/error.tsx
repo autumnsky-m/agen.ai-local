@@ -6,6 +6,7 @@ import { useTransition } from "react"
 
 import { StatusMessage } from "@/components/common/status-message"
 import { Button, buttonVariants } from "@/components/ui/button"
+import { cn } from "@/lib/utils"
 
 // 회원에게는 고객용 문의처 대신 다시 시도와 목록 이동을 안내합니다.
 export default function OperatorError({
@@ -38,7 +39,7 @@ export default function OperatorError({
           </Button>
           <Link
             href="/quotes"
-            className={buttonVariants({ variant: "outline", size: "lg" })}
+            className={cn(buttonVariants({ variant: "outline", size: "lg" }))}
           >
             프로젝트 목록
           </Link>

@@ -11,6 +11,7 @@ import type { AccountState } from "@/lib/auth/account"
 import { signOutOthers } from "@/lib/auth/lifecycle"
 import { formatKoreaDateTime } from "@/lib/format"
 import type { Member } from "@/lib/members"
+import { AiConnectionSettings } from "./ai-connection-settings"
 import { MemberRoleBadge } from "./member-role-badge"
 import { ProfileDialog } from "./profile-dialog"
 import { TransferNotice } from "./transfer-notice"
@@ -72,6 +73,7 @@ export function AccountSettings({
             </div>
           </div>
         </section>
+        <AiConnectionSettings />
         <section
           aria-label="로그인 관리"
           className="min-w-0 divide-y rounded-2xl border bg-card px-5 shadow-xs sm:px-6"

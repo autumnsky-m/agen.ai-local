@@ -36,7 +36,7 @@ export function WithdrawalSection({
         <p className="mt-1.5 text-sm leading-6 break-keep text-muted-foreground">
           {owner
             ? "대표 관리자는 다른 관리자에게 관리 책임을 넘긴 뒤 탈퇴할 수 있습니다."
-            : "프로필과 로그인 정보가 삭제됩니다. 회사 견적과 공유 링크는 유지됩니다."}
+            : "프로필과 로그인 정보가 삭제됩니다. 회사 문서와 공유 링크는 유지됩니다."}
         </p>
       </div>
       <Button
@@ -62,9 +62,9 @@ export function WithdrawalSection({
             <AlertDialogTitle>회원 탈퇴를 진행할까요?</AlertDialogTitle>
             <AlertDialogDescription className="text-left leading-6 break-keep">
               이 서비스의 이름, 사진, 로그인 정보가 삭제되고 모든 기기에서
-              로그아웃됩니다. Google 계정은 유지됩니다. 회사 견적과 공유 링크,
-              익명 처리 이력은 남습니다. 다시 가입하려면 새로 승인을 받아야
-              합니다.
+              로그아웃됩니다. Google 계정은 유지됩니다. 회사 문서와 공유 링크,
+              익명 처리 이력은 남습니다. 회의록에 기록된 작성자·참석자·담당자
+              이름도 유지됩니다. 다시 가입하려면 새로 승인을 받아야 합니다.
               {!rechecked && (
                 <span className="mt-3 block font-medium text-primary">
                   현재 로그인한 Google 계정으로 본인 확인 후 10분 이내에 다시
