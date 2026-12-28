@@ -139,14 +139,18 @@ export function writeHeader(
   ]
     .filter(Boolean)
     .join(" · ")
+  // 행사 기간 없이 장소만 있으면 "행사 일시 : 장소 …"가 되지 않게 라벨을 바꿉니다.
+  const venueOnly = !quote.eventPeriod && Boolean(quote.venue)
   const fields = [
     [3, labels.clientName, quote.clientName],
     [
       5,
-      labels.eventPeriod,
-      [quote.eventPeriod, quote.venue && labels.venue + "  " + quote.venue]
-        .filter(Boolean)
-        .join("\n"),
+      venueOnly ? labels.venue : labels.eventPeriod,
+      venueOnly
+        ? quote.venue
+        : [quote.eventPeriod, quote.venue && labels.venue + "  " + quote.venue]
+            .filter(Boolean)
+            .join("\n"),
     ],
     [6, labels.title, quote.title],
     [7, "견적액", null],
