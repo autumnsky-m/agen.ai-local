@@ -1,4 +1,4 @@
-// PDF와 Excel에서 공통으로 쓸 파일명 규칙입니다.
+// 견적과 회의록에서 공통으로 쓰는 파일명 규칙입니다.
 export function safeFileName(value: string) {
   return value.toWellFormed().replace(/[/\\:*?"<>|\p{Cc}\u2028\u2029]/gu, "-")
 }
@@ -11,6 +11,15 @@ export function pdfFileName(documentNumber: string, planName?: string) {
 export function excelFileName(title: string) {
   const name = title.trim()
   return name ? safeFileName("견적서_" + name + ".xlsx") : "견적서.xlsx"
+}
+
+export function minutesFileName(
+  meetingDate: string,
+  title: string,
+  extension: "docx" | "pdf"
+) {
+  const name = ["회의록", meetingDate, title.trim()].filter(Boolean).join("_")
+  return safeFileName(name + "." + extension)
 }
 
 export function excelSheetNames(names: string[]) {
@@ -39,7 +48,7 @@ export function excelSheetNames(names: string[]) {
 
 export function attachmentHeader(
   name: string,
-  fallback: "quotation.pdf" | "quotation.xlsx"
+  fallback: "quotation.pdf" | "quotation.xlsx" | "minutes.docx" | "minutes.pdf"
 ) {
   const encoded = encodeURIComponent(name).replace(
     /['()*]/g,

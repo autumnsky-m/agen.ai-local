@@ -56,3 +56,14 @@ it("로그에는 내보내기 종류와 처리 단계, 상태 코드만 추가�
     status: 429,
   })
 })
+it.each(["word", "pdf"] as const)(
+  "회의록 %s는 로그인한 회원의 형식별 한도를 쓴다",
+  async (format) => {
+    memberRpc.mockResolvedValue({ data: 11 })
+    expect(await exportWait({ kind: `minutes_${format}` })).toBe(11)
+    expect(memberRpc).toHaveBeenCalledWith("minutes_export_wait", {
+      p_format: format,
+    })
+    expect(adminRpc).not.toHaveBeenCalled()
+  }
+)
