@@ -72,6 +72,149 @@ export type Database = {
           },
         ]
       }
+      minutes: {
+        Row: {
+          author_id: string | null
+          body: NonNullable<Json>
+          copied: boolean
+          created_at: string
+          id: string
+          project_name: string
+          revision: number
+          trash_batch_id: string | null
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          author_id?: string | null
+          body: NonNullable<Json>
+          copied?: boolean
+          created_at?: string
+          id?: string
+          project_name?: never
+          revision?: number
+          trash_batch_id?: string | null
+          updated_at?: string
+        }
+        Update: {
+          author_id?: string | null
+          body?: NonNullable<Json>
+          copied?: boolean
+          created_at?: string
+          id?: string
+          project_name?: never
+          revision?: number
+          trash_batch_id?: string | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "minutes_author_id_fkey"
+            columns: ["author_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "minutes_trash_batch_id_fkey"
+            columns: ["trash_batch_id"]
+            isOneToOne: false
+            referencedRelation: "trash_batches"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      minutes_shares: {
+        Row: {
+          expires_at: string
+          link_id: string
+          minutes_id: string
+          public: NonNullable<Json>
+          token: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          expires_at: string
+          link_id?: string
+          minutes_id: string
+          public: NonNullable<Json>
+          token: string
+          updated_at: string
+        }
+        Update: {
+          expires_at?: string
+          link_id?: string
+          minutes_id?: string
+          public?: NonNullable<Json>
+          token?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "minutes_shares_minutes_id_fkey"
+            columns: ["minutes_id"]
+            isOneToOne: true
+            referencedRelation: "minutes"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      minutes_tasks: {
+        Row: {
+          assignee: string
+          content: string
+          due: string
+          id: string
+          minutes_id: string
+          position: number
+          status: string
+          status_changed_at: string | null
+          status_changed_by: string | null
+          status_version: number
+        }
+        ComputedFields: never
+        Insert: {
+          assignee: string
+          content: string
+          due: string
+          id?: string
+          minutes_id: string
+          position: number
+          status: string
+          status_changed_at?: string | null
+          status_changed_by?: string | null
+          status_version?: number
+        }
+        Update: {
+          assignee?: string
+          content?: string
+          due?: string
+          id?: string
+          minutes_id?: string
+          position?: number
+          status?: string
+          status_changed_at?: string | null
+          status_changed_by?: string | null
+          status_version?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "minutes_tasks_minutes_id_fkey"
+            columns: ["minutes_id"]
+            isOneToOne: false
+            referencedRelation: "minutes"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "minutes_tasks_status_changed_by_fkey"
+            columns: ["status_changed_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       profiles: {
         Row: {
           created_at: string
@@ -437,14 +580,40 @@ export type Database = {
       cleanup_ticket: { Args: Record<PropertyKey, never>; Returns: string }
       confirm_recheck: { Args: { p_challenge: string }; Returns: boolean }
       create_folder: { Args: { p_name: string }; Returns: Json }
+      create_minutes_copy: { Args: { p_body: string }; Returns: Json }
       create_quote: { Args: Record<PropertyKey, never>; Returns: string }
       create_quote_copy: { Args: { p_body: Json }; Returns: Json }
       customer_quote: { Args: { p_token: string }; Returns: Json }
+      duplicate_minutes: { Args: { p_id: string }; Returns: string }
       duplicate_quote: { Args: { p_source: string }; Returns: string }
+      editor_minutes: { Args: { p_id: string }; Returns: Json }
       editor_quote: { Args: { p_id: string }; Returns: Json }
       excel_export_wait: { Args: Record<PropertyKey, never>; Returns: number }
       finish_cleanup: { Args: { p_id: string }; Returns: undefined }
+      leave_minutes: { Args: { p_tab: string }; Returns: undefined }
       leave_quote: { Args: { p_tab: string }; Returns: undefined }
+      list_document_trash: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          actor: string
+          batch_id: string
+          deleted_at: string
+          folder_name: string
+          manual: boolean
+          minutes: Json
+          quotes: Json
+          server_now: string
+        }[]
+      }
+      list_minutes_rows: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          created_at: string
+          entry: Json
+          id: string
+          written_on: string
+        }[]
+      }
       list_quote_rows: {
         Args: Record<PropertyKey, never>
         Returns: {
@@ -462,6 +631,7 @@ export type Database = {
           deleted_at: string
           folder_name: string
           manual: boolean
+          minutes: Json
           quotes: Json
           server_now: string
         }[]
@@ -486,8 +656,13 @@ export type Database = {
           status: string
         }[]
       }
+      minutes_export_wait: { Args: { p_format: string }; Returns: number }
       move_to_trash: { Args: { p_target: Json }; Returns: Json }
       my_membership: { Args: Record<PropertyKey, never>; Returns: Json }
+      open_new_minutes: {
+        Args: { p_body: string; p_exclude: string[] }
+        Returns: string
+      }
       open_new_quote: { Args: { p_exclude: string[] }; Returns: string }
       pdf_export_wait: { Args: { p_number: string }; Returns: number }
       profile_photo_path: { Args: { p_photo: string }; Returns: string }
@@ -509,6 +684,10 @@ export type Database = {
         Args: { p_action: string; p_member_id: string }
         Returns: string
       }
+      save_minutes: {
+        Args: { p_body: string; p_id: string; p_revision: number }
+        Returns: Json
+      }
       save_profile: {
         Args: { p_name: string; p_photo: Json }
         Returns: undefined
@@ -521,10 +700,25 @@ export type Database = {
         Args: { p_fields: Json; p_images?: Json; p_revision: number }
         Returns: Json
       }
+      set_minutes_task_status: {
+        Args: { p_status: string; p_task: string; p_version: number }
+        Returns: Json
+      }
       set_quote_alias: {
         Args: { p_alias: string; p_id: string }
         Returns: boolean
       }
+      share_minutes: {
+        Args: {
+          p_body: string
+          p_id: string
+          p_link?: string
+          p_revision: number
+        }
+        Returns: Json
+      }
+      shared_minutes: { Args: { p_token: string }; Returns: Json }
+      shared_minutes_pdf_wait: { Args: { p_token: string }; Returns: number }
       start_recheck: { Args: Record<PropertyKey, never>; Returns: string }
       take_cleanup: { Args: { p_token: string }; Returns: Json }
       team_members: {
@@ -534,6 +728,13 @@ export type Database = {
           name: string
           photo_id: string
           role: string
+        }[]
+      }
+      trashed_minutes: {
+        Args: { p_id: string }
+        Returns: {
+          batch_id: string
+          is_folder: boolean
         }[]
       }
       trashed_quote: {
@@ -547,12 +748,14 @@ export type Database = {
         Args: { p_id: string; p_revision: number }
         Returns: Json
       }
+      unshare_minutes: { Args: { p_id: string; p_link: string }; Returns: Json }
       unused_supplier_images: {
         Args: Record<PropertyKey, never>
         Returns: {
           path: string
         }[]
       }
+      watch_minutes: { Args: { p_id: string; p_tab: string }; Returns: Json }
       watch_quote: { Args: { p_id: string; p_tab: string }; Returns: Json }
     }
     Enums: {

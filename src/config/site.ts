@@ -8,7 +8,7 @@
 export const siteConfig = {
   name: "Agen.AI",
   description: "전달받은 문서를 확인하고 내려받을 수 있습니다.",
-  contact: "견적서를 보내 드린 담당자에게 문의해 주세요.",
+  contact: "문서를 보내 드린 담당자에게 문의해 주세요.",
   preview: "/agen-preview.png",
   /** 배포 주소 — 환경 변수 NEXT_PUBLIC_SITE_URL로 덮어쓸 수 있습니다. */
   url: process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000",

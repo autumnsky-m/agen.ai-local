@@ -11,8 +11,24 @@ import { isValidContinuation } from "./groups"
 
 const uuid = z.uuid()
 
-export function quoteDraftKey(id: string) {
-  return `invoice:quote-draft:${id}`
+export const quoteDraftPrefix = "invoice:quote-draft:"
+
+export function quoteDraftKey(memberId: string, id: string) {
+  return `${quoteDraftPrefix}${memberId}:${id}`
+}
+
+// 회원 구분 전의 키는 소유자를 추정하지 않는다. 재사용 방지용 ID만 읽는다.
+export function excludedQuoteIds(memberId: string, keys: Iterable<string>) {
+  const scoped = quoteDraftKey(memberId, "")
+  const ids = new Set<string>()
+  for (const key of keys) {
+    if (!key.startsWith(quoteDraftPrefix)) continue
+    const id = key.slice(
+      key.startsWith(scoped) ? scoped.length : quoteDraftPrefix.length
+    )
+    if (uuid.safeParse(id).success) ids.add(id)
+  }
+  return [...ids]
 }
 
 function validIds(rows: { id: string }[]) {

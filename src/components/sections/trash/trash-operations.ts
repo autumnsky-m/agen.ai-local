@@ -1,3 +1,6 @@
+import { actionFallback } from "@/lib/action-fallback"
+import { clearMinutesDrafts } from "@/hooks/use-minutes-draft"
+import type { MinutesListRow } from "@/lib/minutes/list"
 import { toast } from "sonner"
 
 import { clearQuoteDrafts } from "@/hooks/use-quote-draft"
@@ -12,6 +15,8 @@ import {
 function reportFailure(result: Exclude<TrashResult, { ok: true }> | null) {
   if (result?.reason === "published")
     toast.error("발행 중인 견적이 있습니다. 먼저 발행을 취소해 주세요.")
+  else if (result?.reason === "shared")
+    toast.error("공유 중인 회의록이 있습니다. 먼저 공유를 중지해 주세요.")
   else if (result?.reason === "stale")
     toast.info(
       "항목이 변경되었거나 보관 기간이 지났습니다. 목록을 다시 확인해 주세요."
@@ -25,17 +30,20 @@ export async function resolveTrashItem(
   action: "restore" | "purge"
 ) {
   const request = action === "restore" ? restoreAction : purgeAction
-  const result = await request(selection).catch(() => null)
+  const result = await request(selection).catch(actionFallback(null))
   if (!result?.ok) return reportFailure(result)
   toast.dismiss(result.batchId)
-  if (action === "purge") clearQuoteDrafts(result.quoteIds)
-  toast.success(
-    action === "restore" ? "프로젝트에 복원했습니다." : "영구 삭제했습니다."
-  )
+  if (action === "purge") {
+    clearQuoteDrafts(result.quoteIds)
+    clearMinutesDrafts(result.minutesIds)
+  }
+  toast.success(action === "restore" ? "복원했습니다." : "영구 삭제했습니다.")
   return true
 }
 
-export async function moveProjectItem(target: ProjectFolder | QuoteListRow) {
+export async function moveProjectItem(
+  target: ProjectFolder | QuoteListRow | MinutesListRow
+) {
   const result = await moveToTrashAction(
     "quotes" in target
       ? {
@@ -43,11 +51,13 @@ export async function moveProjectItem(target: ProjectFolder | QuoteListRow) {
           name: target.name,
           version: target.version ?? null,
           quoteIds: target.quotes.map((q) => q.id),
+          minutesIds: target.minutes.map((m) => m.id),
         }
-      : { kind: "quote", id: target.id }
-  ).catch(() => null)
+      : { kind: "writtenOn" in target ? "minutes" : "quote", id: target.id }
+  ).catch(actionFallback(null))
   if (!result?.ok) return reportFailure(result)
-  const { batchId, quoteIds } = result
+  const { batchId, quoteIds, minutesIds } = result
+  clearMinutesDrafts(minutesIds)
   clearQuoteDrafts(quoteIds)
   toast.success("휴지통으로 이동했습니다.", {
     id: batchId,
@@ -55,7 +65,11 @@ export async function moveProjectItem(target: ProjectFolder | QuoteListRow) {
       label: "실행 취소",
       onClick: () => {
         void resolveTrashItem(
-          { kind: "batch", batchId, count: quoteIds.length },
+          {
+            kind: "batch",
+            batchId,
+            count: quoteIds.length + minutesIds.length,
+          },
           "restore"
         )
       },

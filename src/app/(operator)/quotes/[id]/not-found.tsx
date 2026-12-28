@@ -1,2 +1,12 @@
-// 운영자 레이아웃의 main 안에 공통 안내 본문만 표시합니다.
-export { InvalidLink as default } from "@/components/sections/invalid-link"
+import { MissingDocument } from "@/components/sections/missing-document"
+
+export default function NotFound() {
+  return (
+    <MissingDocument
+      pageTitle="견적 작성"
+      title="견적을 찾을 수 없습니다"
+      href="/quotes"
+      action="프로젝트 목록으로"
+    />
+  )
+}

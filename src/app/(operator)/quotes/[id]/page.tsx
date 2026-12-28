@@ -11,6 +11,7 @@ import { buttonVariants } from "@/components/ui/button"
 import { QuoteEditorSession } from "@/components/sections/quote-editor/quote-editor-session"
 import { quoteStore } from "@/lib/quote-store/store"
 import { quoteFormSchema } from "@/lib/validations/quote"
+import { cn } from "@/lib/utils"
 
 export const metadata: Metadata = {
   title: "견적 작성",
@@ -72,7 +73,7 @@ function TrashedQuote({ folderId }: { folderId: string | null }) {
         action={
           <Link
             href={folderId ? `/trash?folder=${folderId}` : "/trash"}
-            className={buttonVariants({ variant: "outline" })}
+            className={cn(buttonVariants({ variant: "outline" }))}
           >
             휴지통으로 이동
           </Link>

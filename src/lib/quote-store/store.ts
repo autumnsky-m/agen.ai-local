@@ -1,4 +1,6 @@
 import "server-only"
+import { minutesSummary } from "@/lib/minutes-store/rows"
+import { minutesStore } from "@/lib/minutes-store/store"
 
 import { z } from "zod"
 import { createSupabaseClient } from "@/lib/supabase/server"
@@ -253,31 +255,23 @@ async function setAlias(id: string, value: string, expected: string) {
 }
 async function listTrash() {
   const client = await createSupabaseClient()
-  const [batches, names, manual] = await Promise.all([
+  const [batches, activeNames] = await Promise.all([
     pages((from, to) =>
       client
-        .rpc("list_trash")
+        .rpc("list_document_trash")
         .order("deleted_at", { ascending: false })
         .order("batch_id")
         .range(from, to)
     ),
-    pages((from, to) =>
-      client.from("quotes").select("project_name").order("id").range(from, to)
-    ),
-    folders(),
+    minutesStore.projects(),
   ])
-  const activeNames = Array.from(
-    new Set([
-      ...manual.map((f) => f.name),
-      ...names.flatMap((q) => (q.project_name ? [q.project_name] : [])),
-    ])
-  )
   const trash: TrashBatch[] = batches.map((b) => ({
     id: b.batch_id,
     actor: b.actor,
     folder: b.folder_name || undefined,
     deletedAt: Date.parse(b.deleted_at),
     quotes: z.array(z.unknown()).parse(b.quotes).map(listRow),
+    minutes: z.array(minutesSummary).parse(b.minutes),
   }))
   return {
     trash,
@@ -291,8 +285,12 @@ const trashResult = z.discriminatedUnion("ok", [
     ok: z.literal(true),
     batchId: z.uuid(),
     quoteIds: z.array(z.uuid()),
+    minutesIds: z.array(z.uuid()),
   }),
-  z.object({ ok: z.literal(false), reason: z.enum(["published", "stale"]) }),
+  z.object({
+    ok: z.literal(false),
+    reason: z.enum(["published", "shared", "stale"]),
+  }),
 ])
 async function changeTrash(
   input: MoveTarget | TrashSelection,
@@ -305,7 +303,8 @@ async function changeTrash(
       : await client.rpc(action, { p_selection: input })
   if (error) return failure
   const result = trashResult.parse(data)
-  if (result.ok && action === "purge_trash") await pruneImages()
+  if (result.ok && result.quoteIds.length && action === "purge_trash")
+    await pruneImages()
   return result
 }
 

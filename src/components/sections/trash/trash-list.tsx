@@ -1,11 +1,15 @@
 "use client"
 
+import { meetingDay, meetingTime } from "@/lib/minutes/list"
+import { guardNavigation } from "@/hooks/use-unsaved-guard"
+import { minutesLabels } from "@/lib/minutes/labels"
 import {
   ChevronLeft,
   ChevronRight,
   Clock3,
   FileText,
   FolderClosed,
+  NotebookText,
   Trash2,
 } from "lucide-react"
 import Link from "next/link"
@@ -31,6 +35,7 @@ import {
 import { normalizeProjectName, quoteDisplayName } from "@/lib/quote/projects"
 import {
   DAY_MS,
+  documentCounts,
   expiresAt,
   RETENTION_DAYS,
   type TrashBatch,
@@ -69,7 +74,10 @@ function Remaining({ batch, now }: { batch: TrashBatch; now: number }) {
   )
 }
 
-type Item = { batch: TrashBatch; child?: TrashBatch["quotes"][number] }
+type Item = {
+  batch: TrashBatch
+  child?: TrashBatch["quotes"][number] | TrashBatch["minutes"][number]
+}
 
 export function TrashList({
   trash,
@@ -128,7 +136,10 @@ export function TrashList({
   }, [trash])
   const names = new Set(activeNames)
   const items: Item[] = current
-    ? current.quotes.map((child) => ({ batch: current, child }))
+    ? [...current.quotes, ...current.minutes].map((child) => ({
+        batch: current,
+        child,
+      }))
     : trash.map((batch) => ({ batch }))
 
   return (
@@ -138,6 +149,7 @@ export function TrashList({
           current ? (
             <span className="flex min-w-0 flex-col items-start gap-1 md:flex-row md:items-center md:gap-3">
               <Link
+                onNavigate={guardNavigation}
                 href="/trash"
                 className="inline-flex shrink-0 items-center gap-1 rounded-sm text-sm font-medium text-muted-foreground hover:text-primary focus-visible:outline-ring md:text-lg"
               >
@@ -167,7 +179,7 @@ export function TrashList({
             tabIndex={-1}
             className="flex items-baseline gap-2 text-lg font-semibold tracking-tight outline-none"
           >
-            {current ? "폴더 내 견적" : "삭제한 항목"}
+            {current ? "폴더 내 문서" : "삭제한 항목"}
             <span className="text-base font-bold text-primary tabular-nums">
               {formatNumber(items.length)}
               {current ? "건" : "개"}
@@ -190,14 +202,14 @@ export function TrashList({
             description={
               current
                 ? "휴지통에서 이 폴더를 복원하거나 영구 삭제할 수 있습니다."
-                : "프로젝트에서 삭제한 폴더와 견적이 여기에 표시됩니다."
+                : "삭제한 프로젝트 폴더와 견적, 회의록이 여기에 표시됩니다."
             }
             className="min-h-80 rounded-2xl border-solid bg-card px-5 break-keep shadow-xs"
           />
         ) : (
           <div className="overflow-clip rounded-2xl border bg-card shadow-xs">
             <Table
-              aria-label={current ? "삭제한 폴더 내 견적" : "삭제한 항목"}
+              aria-label={current ? "삭제한 폴더 내 문서" : "삭제한 항목"}
               className="table-fixed @max-4xl:block"
             >
               <TableHeader className="bg-muted/80 @max-4xl:sr-only [&_th]:h-11 [&_th]:text-[13px] [&_th]:text-muted-foreground">
@@ -215,7 +227,12 @@ export function TrashList({
               <TableBody className="@max-4xl:block">
                 {items.map(({ batch, child }) => (
                   <TrashRow
-                    key={batch.id + (child?.id ?? batch.quotes.length)}
+                    key={
+                      batch.id +
+                      (child
+                        ? ("writtenOn" in child ? "m" : "q") + child.id
+                        : documentCounts(batch))
+                    }
                     batch={batch}
                     child={child}
                     names={names}
@@ -239,27 +256,43 @@ function TrashRow({
 }: Item & { names: Set<string>; now: number }) {
   const folder = child ? undefined : batch.folder
   const detailsId = useId()
-  const quote = child ?? batch.quotes[0]
-  const name = folder ?? quoteDisplayName(quote)
-  const destination = folder ?? normalizeProjectName(quote.title)
-  const Icon = folder ? FolderClosed : FileText
+  const row = child ?? batch.quotes[0] ?? batch.minutes[0]
+  const isMinutes = !!row && "writtenOn" in row
+  const kind = folder ? "폴더" : isMinutes ? "회의록" : "견적서"
+  const name =
+    folder ??
+    (isMinutes ? row.title || minutesLabels.untitled : quoteDisplayName(row))
+  const destination =
+    folder ?? normalizeProjectName(isMinutes ? row.project : row.title)
+  const Icon = folder ? FolderClosed : isMinutes ? NotebookText : FileText
   const subtitle = folder
-    ? "견적 " + formatNumber(batch.quotes.length) + "건"
-    : [
-        [
-          quote.isCopy && "복제본",
-          quote.clientName,
-          quote.documentNumber,
-          !child && quote.alias && quote.title,
+    ? documentCounts(batch)
+    : isMinutes
+      ? [
+          row.isCopy && "복제본",
+          !child && row.project,
+          row.author && "작성자 " + row.author,
+          [meetingDay(row) || "회의일 미정", meetingTime(row)]
+            .filter(Boolean)
+            .join(" "),
         ]
           .filter(Boolean)
-          .join(" · "),
-        formatDate(quote.issueDate, "yyyy. MM. dd.") +
-          " · " +
-          formatCurrency(quote.total),
-      ]
-        .filter(Boolean)
-        .join("\n")
+          .join(" · ")
+      : [
+          [
+            row.isCopy && "복제본",
+            row.clientName,
+            row.documentNumber,
+            !child && row.alias && row.title,
+          ]
+            .filter(Boolean)
+            .join(" · "),
+          formatDate(row.issueDate, "yyyy. MM. dd.") +
+            " · " +
+            formatCurrency(row.total),
+        ]
+          .filter(Boolean)
+          .join("\n")
   const label = (
     <>
       <span
@@ -278,6 +311,7 @@ function TrashRow({
           id={detailsId}
           className="text-[13px] leading-5 font-normal wrap-anywhere break-keep whitespace-pre-line text-muted-foreground tabular-nums"
         >
+          <span className="@4xl:hidden">{kind} · </span>
           {subtitle}
         </span>
       </span>
@@ -286,8 +320,9 @@ function TrashRow({
   return (
     <TableRow className="@max-4xl:grid @max-4xl:grid-cols-[minmax(0,1fr)_auto] @max-4xl:items-center @max-4xl:gap-y-2 @max-4xl:p-4 @max-4xl:[&_td]:p-0">
       <TableCell className="py-4 pl-5 whitespace-normal @max-4xl:col-span-2 @max-4xl:row-start-1 @max-4xl:pb-1!">
-        {folder && batch.quotes.length ? (
+        {folder && (batch.quotes.length || batch.minutes.length) ? (
           <Link
+            onNavigate={guardNavigation}
             href={`/trash?folder=${batch.id}`}
             aria-label={name + " 폴더 열기"}
             className="flex min-w-0 items-center gap-3 rounded-lg hover:text-primary focus-visible:outline-ring"
@@ -303,7 +338,7 @@ function TrashRow({
         )}
       </TableCell>
       <TableCell className="text-muted-foreground @max-4xl:sr-only">
-        {folder ? "폴더" : "견적서"}
+        {kind}
       </TableCell>
       <TableCell className="wrap-anywhere whitespace-normal @max-4xl:col-start-1 @max-4xl:row-start-2 @max-4xl:text-[13px] @max-4xl:text-muted-foreground">
         <span className="mr-2 @4xl:sr-only">삭제한 사람</span>
@@ -322,7 +357,7 @@ function TrashRow({
         <TrashActions
           name={name}
           batch={batch}
-          quoteId={child?.id}
+          child={child}
           destination={destination}
           detailsId={detailsId}
           details={

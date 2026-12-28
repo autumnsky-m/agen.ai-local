@@ -5,8 +5,10 @@ import useLocalStorageState from "use-local-storage-state"
 import { useDebounceCallback, useEventCallback, useIsClient } from "usehooks-ts"
 
 import {
+  excludedQuoteIds,
   getQuoteRecovery,
   quoteDraftKey,
+  quoteDraftPrefix,
   quoteDraftSchema,
   sameQuoteValues,
   type QuoteDraft,
@@ -30,7 +32,7 @@ export function clearQuoteDrafts(ids?: string[]) {
     fallbackRemovers.clear()
     try {
       for (const key of Object.keys(localStorage)) {
-        if (key.startsWith(quoteDraftKey(""))) localStorage.removeItem(key)
+        if (key.startsWith(quoteDraftPrefix)) localStorage.removeItem(key)
       }
       for (const key of Object.keys(sessionStorage)) {
         if (key.startsWith("quote-project:")) sessionStorage.removeItem(key)
@@ -41,8 +43,20 @@ export function clearQuoteDrafts(ids?: string[]) {
     return
   }
   if (!ids.length) return
-  for (const id of ids) {
-    const key = quoteDraftKey(id)
+  // 휴지통 이동은 해당 견적만 모든 탭에서 정리한다. 회원 구분 전의 키도 함께 처리한다.
+  const targets = new Set(ids)
+  const keys = new Set(fallbackRemovers.keys())
+  try {
+    for (const key of Object.keys(localStorage)) keys.add(key)
+  } catch {
+    // 디스크를 쓸 수 없어도 메모리 정리는 계속한다.
+  }
+  for (const key of keys) {
+    if (
+      !key.startsWith(quoteDraftPrefix) ||
+      !targets.has(key.slice(key.lastIndexOf(":") + 1))
+    )
+      continue
     fallbackRemovers.get(key)?.()
     fallbackRemovers.delete(key)
     try {
@@ -59,17 +73,14 @@ export function clearQuoteDrafts(ids?: string[]) {
 }
 
 /** 이 브라우저에 저장하지 않은 입력이 남아 있는 견적 ID입니다. */
-export function quoteDraftIds() {
-  const prefix = quoteDraftKey("")
+export function quoteDraftIds(memberId: string) {
   const keys = new Set(fallbackRemovers.keys())
   try {
-    for (const key of Object.keys(localStorage)) {
-      if (key.startsWith(prefix)) keys.add(key)
-    }
+    for (const key of Object.keys(localStorage)) keys.add(key)
   } catch {
-    // 저장소가 차단된 브라우저에는 디스크 복구본도 없습니다.
+    // 메모리 복구본만 확인한다.
   }
-  return Array.from(keys, (key) => key.slice(prefix.length))
+  return excludedQuoteIds(memberId, keys)
 }
 
 const serializer = {
@@ -79,13 +90,14 @@ const serializer = {
 
 export function useQuoteDraft(
   form: UseFormReturn<QuoteFormValues>,
+  memberId: string,
   id: string,
   status: QuoteStatus,
   saved: QuoteFormValues,
   updatedAt: string
 ) {
   const isClient = useIsClient()
-  const key = quoteDraftKey(id)
+  const key = quoteDraftKey(memberId, id)
   const router = useRouter()
   const moved = useRef(false)
   const owned = useRef<BrowserDraft | undefined>(undefined)

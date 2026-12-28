@@ -175,19 +175,27 @@ export async function unpublishQuoteAction(id: string, expected: number) {
 
 const moveTarget = z.discriminatedUnion("kind", [
   z.strictObject({ kind: z.literal("quote"), id: quoteId }),
+  z.strictObject({ kind: z.literal("minutes"), id: z.uuid() }),
   z.strictObject({
     kind: z.literal("folder"),
     name: z.string().trim().min(1),
     version: z.uuid().nullable(),
     quoteIds: z.array(quoteId),
+    minutesIds: z.array(z.uuid()).default([]),
   }),
 ])
 const trashSelection = z.discriminatedUnion("kind", [
+  z.strictObject({
+    kind: z.literal("minutes"),
+    batchId: z.uuid(),
+    minutesId: z.uuid(),
+  }),
   z.strictObject({ kind: z.literal("quote"), batchId: z.uuid(), quoteId }),
   z.strictObject({
     kind: z.literal("batch"),
     batchId: z.uuid(),
     count: z.int().nonnegative(),
+    minutesIds: z.array(z.uuid()).optional(),
   }),
 ])
 
@@ -196,6 +204,8 @@ async function updateTrash(request: Promise<TrashResult>) {
   if (result.ok || result.reason !== "failed") {
     revalidatePath("/quotes")
     revalidatePath("/trash")
+    revalidatePath("/minutes")
+    revalidatePath("/minutes/[id]", "page")
     revalidatePath("/quotes/[id]", "page")
   }
   return result

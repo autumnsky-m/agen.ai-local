@@ -1,6 +1,7 @@
 "use client"
 
 import { useEffect, useState } from "react"
+import { clearMinutesDrafts } from "@/hooks/use-minutes-draft"
 import { clearQuoteDrafts } from "@/hooks/use-quote-draft"
 import { confirmLeave } from "@/hooks/use-unsaved-guard"
 import { signOut } from "@/lib/auth/actions"
@@ -12,6 +13,7 @@ function leave(path = "/login") {
   if (leaving) return
   leaving = true
   clearQuoteDrafts()
+  clearMinutesDrafts()
   window.location.replace(path)
 }
 

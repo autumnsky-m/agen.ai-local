@@ -4,6 +4,7 @@ import type { MemberStatus } from "@/lib/members"
 
 const destinations = [
   "/quotes",
+  "/minutes",
   "/supplier",
   "/trash",
   "/account/team",
@@ -22,6 +23,10 @@ export function returnPath(value: unknown) {
   if (typeof value === "string" && value.startsWith("/quotes/")) {
     const id = z.uuid().safeParse(value.slice(8))
     if (id.success) return `/quotes/${id.data}` as const
+  }
+  if (typeof value === "string" && value.startsWith("/minutes/")) {
+    const id = z.uuid().safeParse(value.slice(9))
+    if (id.success) return `/minutes/${id.data}` as const
   }
   return "/quotes"
 }

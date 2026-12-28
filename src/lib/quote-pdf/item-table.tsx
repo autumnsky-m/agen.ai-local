@@ -2,7 +2,7 @@ import { type ReactNode } from "react"
 import { StyleSheet, Text, View } from "@react-pdf/renderer"
 
 import { formatCurrency, formatNumber } from "@/lib/format"
-import { groupItems } from "@/lib/quote/group-items"
+import type { groupItems } from "@/lib/quote/group-items"
 import { resolveItemColumns } from "@/lib/quote/item-columns"
 import { quoteLabels as labels } from "@/lib/quote/labels"
 import type { CustomerQuote } from "@/lib/quote/types"
@@ -127,11 +127,13 @@ function DetailRow({
 }
 
 export function ItemTable({
-  plan,
+  groups,
+  amounts,
   columnWidths,
   children,
 }: {
-  plan: Plan
+  groups: ReturnType<typeof groupItems<Item>>
+  amounts: Plan["amounts"]["categorySubtotals"]
   columnWidths: CustomerQuote["columnWidths"]
   children: ReactNode
 }) {
@@ -140,8 +142,6 @@ export function ItemTable({
   const subtotalWidth = columns
     .slice(0, amountIndex)
     .reduce((sum, column) => sum + column.width, 0)
-  const groups = groupItems(plan.items)
-  const amounts = plan.amounts.categorySubtotals
   return (
     <View>
       <View fixed style={styles.table}>

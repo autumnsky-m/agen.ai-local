@@ -10,7 +10,7 @@ import type { Route } from "next"
 import Link from "next/link"
 import { useFormState } from "react-hook-form"
 import { toast } from "sonner"
-import { useCopyToClipboard } from "usehooks-ts"
+import { useCopyDocumentLink } from "@/hooks/use-copy-document-link"
 
 import { QuoteLogo } from "@/components/common/quote-logo"
 import { StatusBadge } from "@/components/common/status-badge"
@@ -57,38 +57,20 @@ export function EditorHeader({
   viewers,
 }: EditorHeaderProps) {
   const { isDirty } = useFormState()
-  const [, copy] = useCopyToClipboard()
+  const copy = useCopyDocumentLink()
 
   async function copyShareLink() {
     if (!sharePath) return
-    const url = new URL(sharePath, window.location.origin).href
-    const check = onCheckShare()
-    const text = check.then((open) => {
-      if (!open) throw new Error("열리지 않는 링크")
-      return new Blob([url], { type: "text/plain" })
-    })
-    text.catch(() => {})
-    const copied = () => toast.success("견적서 링크를 복사했습니다.")
-
-    try {
-      // Safari는 확인을 기다린 뒤의 복사를 막으므로 확인 중인 값을 먼저 맡깁니다.
-      await navigator.clipboard.write([
-        new ClipboardItem({ "text/plain": text }),
-      ])
-      copied()
-    } catch {
-      const open = await check
-      if (open === false) toast.error("발행이 취소되어 링크가 열리지 않습니다.")
-      else if (open === null)
-        toast.error(
-          "발행 상태를 확인하지 못해 복사하지 않았습니다. 다시 시도해 주세요."
-        )
-      else if (await copy(url)) copied()
-      else
-        toast.error(
-          "링크를 복사하지 못했습니다. 클립보드 권한을 확인해 주세요."
-        )
-    }
+    const result = await copy(sharePath, onCheckShare)
+    if (result === "copied") toast.success("견적서 링크를 복사했습니다.")
+    else if (result === "closed")
+      toast.error("발행이 취소되어 링크가 열리지 않습니다.")
+    else if (result === "unknown")
+      toast.error(
+        "발행 상태를 확인하지 못해 복사하지 않았습니다. 다시 시도해 주세요."
+      )
+    else
+      toast.error("링크를 복사하지 못했습니다. 클립보드 권한을 확인해 주세요.")
   }
 
   const exportButton = (

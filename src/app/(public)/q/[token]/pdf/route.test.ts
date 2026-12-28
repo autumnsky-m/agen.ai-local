@@ -114,6 +114,36 @@ describe("고객 PDF 다운로드", () => {
         .toString()
     ).toBe("%PDF-")
   })
+  it("한자와 글꼴에 없는 글자가 있어도 대체 글꼴로 깨지지 않게 만듭니다", async () => {
+    const [plan] = quote.plans
+    lookup.mockResolvedValue({
+      kind: "ok",
+      quote: {
+        ...quote,
+        clientName: "代表 😀",
+        plans: [{ ...plan!, items: [{ ...plan!.items[0]!, name: "一式 ✔" }] }],
+      },
+    })
+    const response = await get()
+    expect(response.status).toBe(200)
+    const body = Buffer.from(await response.arrayBuffer()).toString("latin1")
+    expect(body).toContain("NotoSansKR")
+    expect(body).not.toContain("/Helvetica")
+  })
+  it("글자를 바꾼 뒤 이름이 같아지는 구분도 합치지 않아 소계가 맞습니다", async () => {
+    const [plan] = quote.plans
+    const categories = ["무대", "무대\u200B", "영상 🎥", "영상 🎤"]
+    const { value } = await pdf.printableQuote(quote, {
+      ...plan!,
+      items: categories.map((category) => ({ ...plan!.items[0]!, category })),
+    })
+    expect(value.groups.map((group) => group.category)).toEqual([
+      "무대",
+      "무대",
+      "영상 □",
+      "영상 □",
+    ])
+  })
   it("형식 오류, 없는 안, 유효하지 않은 링크는 같은 404 안내를 보냅니다", async () => {
     const invalid = await expectError(await get("?plan=0"), 404)
     expect(lookup).not.toHaveBeenCalled()
