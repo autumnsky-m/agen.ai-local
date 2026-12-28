@@ -1,3 +1,5 @@
+import { projectDocuments } from "./project-documents"
+import type { MinutesListRow } from "@/lib/minutes/list"
 import { describe, expect, it } from "vitest"
 
 import type { QuoteListRow } from "@/lib/quote/types"
@@ -41,12 +43,14 @@ describe("프로젝트 폴더", () => {
       {
         name: "행사 Expo",
         quotes: [original, other],
+        minutes: [],
         latestIssueDate: original.issueDate,
         manual: true,
       },
       {
         name: "행사 expo",
         quotes: [lower],
+        minutes: [],
         latestIssueDate: lower.issueDate,
         manual: false,
       },
@@ -102,7 +106,13 @@ describe("프로젝트 폴더", () => {
     const rows = [row("a", "기본 행사"), row("b", "임시 행사")]
     expect(groupProjects(rows, manual).folders).toHaveLength(2)
     expect(groupProjects([], manual).folders).toEqual([
-      { name: "기본 행사", quotes: [], latestIssueDate: null, manual: true },
+      {
+        name: "기본 행사",
+        quotes: [],
+        minutes: [],
+        latestIssueDate: null,
+        manual: true,
+      },
     ])
     expect(groupProjects([], [])).toEqual({ folders: [], unfiled: [] })
   })
@@ -137,4 +147,61 @@ describe("견적 이름과 검색", () => {
       expect(matchesQuote(quote, query)).toBe(false)
     }
   })
+})
+describe("회의록과 견적을 함께 관리하는 폴더", () => {
+  const minutes: MinutesListRow = {
+    id: "m1",
+    project: " 봄  행사 ",
+    title: "진행 인력",
+    author: "준비팀",
+    writtenOn: "2026-12-23",
+    meetingDate: "2026-12-01",
+    startTime: "",
+    endTime: "",
+    status: "draft",
+  }
+  const quote = { ...row("q1", "봄 행사"), alias: "인력 수정안" }
+  it("마지막 견적 이동 후 회의록이 남고 미분류 회의록은 폴더를 만들지 않는다", () => {
+    const { folders, unfiled } = groupProjects(
+      [row("q1", "다른 행사")],
+      ["직접 생성"],
+      [minutes, { ...minutes, id: "m2", project: " " }]
+    )
+    expect(folders.map((f) => f.name)).toEqual([
+      "직접 생성",
+      "봄 행사",
+      "다른 행사",
+    ])
+    expect(folders[1]).toMatchObject({
+      quotes: [],
+      minutes: [minutes],
+      latestIssueDate: minutes.writtenOn,
+    })
+    expect(unfiled).toEqual([])
+  })
+  it("회의일이 아닌 작성일로 섞어서 정렬하며 빈 날짜는 마지막이다", () => {
+    const docs = [{ ...minutes, id: "m2", writtenOn: "" }, minutes]
+    const folder = groupProjects([quote], ["봄 행사"], docs).folders[0]
+    const result = projectDocuments(folder, "")
+    expect(result.all.map((d) => d.row.id)).toEqual(["m1", "q1", "m2"])
+    expect(folder.manual).toBe(true)
+    expect(docs[0].id).toBe("m2")
+  })
+  it.each([
+    ["인력", 2, 1, 1],
+    ["준비팀", 1, 0, 1],
+    ["예시 기관", 1, 1, 0],
+    ["검색 없음", 0, 0, 0],
+  ] as const)(
+    "검색어 %s로 세 탭 건수를 갱신한다",
+    (query, all, quotes, docs) => {
+      const folder = groupProjects([quote], [], [minutes]).folders[0]
+      const data = projectDocuments(folder, query)
+      expect([
+        data.all.length,
+        data.quotes.length,
+        data.minutes.length,
+      ]).toEqual([all, quotes, docs])
+    }
+  )
 })

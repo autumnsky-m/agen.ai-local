@@ -6,6 +6,7 @@ import {
   FolderClosed,
   LogOut,
   Settings,
+  Sparkles,
   NotebookText,
   Trash2,
   UserRound,
@@ -14,6 +15,7 @@ import {
 } from "lucide-react"
 import Link from "next/link"
 import { usePathname } from "next/navigation"
+import { useState } from "react"
 
 import { LinkPending } from "@/components/common/link-pending"
 import { LogoMark } from "@/components/common/logo"
@@ -52,21 +54,31 @@ const menuButtonClass =
 
 const accountLinks = [
   { label: "내 계정", href: "/account/settings", icon: UserRound },
+  { label: "AI 연결", href: "/account/settings#ai-connection", icon: Sparkles },
   { label: "팀원 목록", href: "/account/team", icon: Users },
 ] as const
 
 function AccountMenu({ name, photo }: { name: string; photo: string | null }) {
   const pathname = usePathname()
+  const [hash, setHash] = useState("")
+  const current = accountLinks.some(({ href }) => href === pathname + hash)
+    ? pathname + hash
+    : pathname
+  const currentType = current === pathname ? "page" : "location"
   const { isMobile, setOpenMobile } = useSidebar()
 
   return (
-    <DropdownMenu>
+    <DropdownMenu
+      onOpenChange={(open) => {
+        if (open) setHash(window.location.hash)
+      }}
+    >
       <DropdownMenuTrigger
         render={
           <SidebarMenuButton
             type="button"
-            tooltip="내 계정 및 팀원 목록"
-            aria-label="내 계정 및 팀원 목록"
+            tooltip="설정"
+            aria-label="설정 · 내 계정, AI 연결, 팀원 목록"
             isActive={accountLinks.some(({ href }) =>
               isActivePath(pathname, href)
             )}
@@ -93,7 +105,7 @@ function AccountMenu({ name, photo }: { name: string; photo: string | null }) {
         className="min-w-48 rounded-xl p-1.5 shadow-lg"
       >
         {accountLinks.map(({ href, label, icon: Icon }) => {
-          const active = isActivePath(pathname, href)
+          const active = isActivePath(current, href)
           return (
             <DropdownMenuItem
               key={href}
@@ -104,7 +116,7 @@ function AccountMenu({ name, photo }: { name: string; photo: string | null }) {
                   onNavigate={guardNavigation}
                 />
               }
-              aria-current={pathname === href ? "page" : undefined}
+              aria-current={current === href ? currentType : undefined}
               className={cn(
                 "min-h-11 cursor-pointer gap-2.5 rounded-lg px-3 text-sm font-medium",
                 active && "text-primary"

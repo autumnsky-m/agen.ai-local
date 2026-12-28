@@ -2,15 +2,18 @@ import { RotateCcw, Trash2 } from "lucide-react"
 import { useRef, useState } from "react"
 
 import { Button } from "@/components/ui/button"
-import { formatNumber } from "@/lib/format"
-import type { TrashBatch } from "@/lib/quote/trash"
+import {
+  documentCounts,
+  type TrashBatch,
+  type TrashSelection,
+} from "@/lib/quote/trash"
 
 import { TrashDialog } from "./trash-dialog"
 import { resolveTrashItem } from "./trash-operations"
 
 export function TrashActions({
   batch,
-  quoteId,
+  child,
   name,
   destination,
   details,
@@ -18,7 +21,7 @@ export function TrashActions({
   merge,
 }: {
   batch: TrashBatch
-  quoteId?: string
+  child?: TrashBatch["quotes"][number] | TrashBatch["minutes"][number]
   name: string
   destination: string
   details: string
@@ -28,12 +31,27 @@ export function TrashActions({
   const [action, setAction] = useState<"restore" | "purge" | null>(null)
   const restoreRef = useRef<HTMLButtonElement>(null)
   const purgeRef = useRef<HTMLButtonElement>(null)
-  const folder = batch.folder && !quoteId
+  const folder = batch.folder && !child
+  const count = batch.quotes.length + batch.minutes.length
+  const hasMinutes = child ? "writtenOn" in child : batch.minutes.length > 0
   const scope = folder
-    ? batch.quotes.length
-      ? `폴더와 남은 견적 ${formatNumber(batch.quotes.length)}건을`
+    ? count
+      ? `폴더와 남은 문서(${documentCounts(batch)})를`
       : "빈 폴더를"
-    : "견적 1건과 모든 안·품목을"
+    : hasMinutes
+      ? "회의록 1건과 후속 업무를"
+      : "견적 1건과 모든 안·품목을"
+  const batchId = batch.id
+  const selection: TrashSelection = child
+    ? "writtenOn" in child
+      ? { kind: "minutes", batchId, minutesId: child.id }
+      : { kind: "quote", batchId, quoteId: child.id }
+    : {
+        kind: "batch",
+        batchId,
+        count,
+        minutesIds: batch.minutes.map((m) => m.id),
+      }
 
   return (
     <div className="flex items-center justify-end gap-1.5 @max-4xl:gap-2">
@@ -67,18 +85,7 @@ export function TrashActions({
           onOpenChange={(open) => {
             if (!open) setAction(null)
           }}
-          onConfirm={() =>
-            resolveTrashItem(
-              quoteId
-                ? { kind: "quote", batchId: batch.id, quoteId }
-                : {
-                    kind: "batch",
-                    batchId: batch.id,
-                    count: batch.quotes.length,
-                  },
-              action
-            )
-          }
+          onConfirm={() => resolveTrashItem(selection, action)}
           triggerRef={action === "restore" ? restoreRef : purgeRef}
         >
           <span className="mb-3 block text-[13px] wrap-anywhere whitespace-pre-line tabular-nums">
@@ -98,13 +105,15 @@ export function TrashActions({
                 "프로젝트에"
               ) : destination ? (
                 <span className="wrap-anywhere">‘{destination}’ 폴더에</span>
+              ) : hasMinutes ? (
+                "회의록 목록에"
               ) : (
                 "미분류 견적에"
               )}{" "}
-              복원합니다.
+              복원합니다. {hasMinutes && "복원한 회의록은 비공개입니다."}
               {merge && (
                 <span className="mt-2 block rounded-lg bg-accent/70 px-3 py-2 text-accent-foreground">
-                  같은 이름의 폴더에 합칩니다. 기존 견적은 덮어쓰지 않습니다.
+                  같은 이름의 폴더에 합칩니다. 기존 문서는 덮어쓰지 않습니다.
                 </span>
               )}
             </>

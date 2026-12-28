@@ -3,7 +3,12 @@ import { describe, expect, it } from "vitest"
 
 import { quoteFormSchema } from "@/lib/validations/quote"
 
-import { getQuoteRecovery, quoteDraftKey, quoteDraftSchema } from "./draft"
+import {
+  excludedQuoteIds,
+  getQuoteRecovery,
+  quoteDraftKey,
+  quoteDraftSchema,
+} from "./draft"
 
 const id = randomUUID()
 const updatedAt = "2026-12-22T15:00:00.000Z"
@@ -76,7 +81,9 @@ describe("브라우저 견적 복구", () => {
   })
   it("견적마다 키가 다르고 다른 견적의 복구본을 사용하지 않는다", () => {
     const other = randomUUID()
-    expect(quoteDraftKey(id)).not.toBe(quoteDraftKey(other))
+    const member = randomUUID()
+    expect(quoteDraftKey(member, id)).not.toBe(quoteDraftKey(member, other))
+    expect(quoteDraftKey(member, id)).not.toBe(quoteDraftKey(other, id))
     expect(getQuoteRecovery(draft, other, "draft", saved, updatedAt)).toBeNull()
   })
 
@@ -201,4 +208,17 @@ describe("브라우저 견적 복구", () => {
       expect(quoteDraftSchema.safeParse(input).success).toBe(false)
     }
   })
+})
+it("기존 회원 미상 견적도 재사용하지 않고 다른 회원의 키는 제외한다", () => {
+  const member = randomUUID(),
+    other = randomUUID(),
+    old = randomUUID()
+  expect(
+    excludedQuoteIds(member, [
+      quoteDraftKey(member, id),
+      quoteDraftKey(other, other),
+      "invoice:quote-draft:" + old,
+      "invoice:minutes-draft:" + other,
+    ])
+  ).toEqual([id, old])
 })

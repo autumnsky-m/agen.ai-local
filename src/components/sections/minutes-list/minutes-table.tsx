@@ -1,6 +1,5 @@
 import { FolderClosed, NotebookText } from "lucide-react"
 import Link from "next/link"
-import { useRef, type RefObject } from "react"
 
 import { guardNavigation } from "@/hooks/use-unsaved-guard"
 import { Badge } from "@/components/ui/badge"
@@ -12,9 +11,12 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table"
-import type { MinutesPreview } from "@/lib/minutes/examples"
 import { minutesLabels as labels } from "@/lib/minutes/labels"
-import { meetingDay, meetingTime } from "@/lib/minutes/list"
+import {
+  type MinutesListRow,
+  meetingDay,
+  meetingTime,
+} from "@/lib/minutes/list"
 import { cn } from "@/lib/utils"
 
 import { MinutesRowMenu } from "./minutes-row-menu"
@@ -25,33 +27,22 @@ const colors = {
   expired: "bg-warning text-warning-foreground",
 }
 
-export function MinutesTable({
-  rows,
-  searchRef,
+export function MinutesStatus({
+  status,
 }: {
-  rows: MinutesPreview[]
-  searchRef: RefObject<HTMLInputElement | null>
+  status: MinutesListRow["status"]
 }) {
-  const table = useRef<HTMLTableElement>(null)
+  return (
+    <Badge className={cn("h-6 rounded-md px-2 font-semibold", colors[status])}>
+      {labels.status[status]}
+    </Badge>
+  )
+}
 
-  function focusNear(index: number) {
-    requestAnimationFrame(() => {
-      const buttons = table.current?.querySelectorAll<HTMLAnchorElement>(
-        "tbody td:first-child a"
-      )
-      const target =
-        buttons?.[index] ?? buttons?.[index - 1] ?? searchRef.current
-      target?.focus()
-    })
-  }
-
+export function MinutesTable({ rows }: { rows: MinutesListRow[] }) {
   return (
     <div className="overflow-clip rounded-2xl border bg-card shadow-xs">
-      <Table
-        ref={table}
-        aria-label="회의록 목록"
-        className="table-fixed @max-2xl:block"
-      >
+      <Table aria-label="회의록 목록" className="table-fixed @max-2xl:block">
         <TableHeader className="bg-muted/80 @max-2xl:sr-only [&_th]:h-11 [&_th]:font-semibold [&_th]:text-muted-foreground">
           <TableRow>
             <TableHead className="pl-4 @4xl:pl-6">{labels.title}</TableHead>
@@ -69,7 +60,7 @@ export function MinutesTable({
           </TableRow>
         </TableHeader>
         <TableBody className="@max-2xl:block">
-          {rows.map((row, index) => (
+          {rows.map((row) => (
             <TableRow
               key={row.id}
               className="focus-within:bg-accent/30 hover:bg-accent/30 @max-2xl:grid @max-2xl:grid-cols-[minmax(0,1fr)_auto_2rem] @max-2xl:items-center @max-2xl:gap-x-2 @max-2xl:gap-y-2 @max-2xl:p-4 @max-2xl:[&_td]:p-0 @2xl:[&_td]:h-[72px]"
@@ -127,17 +118,10 @@ export function MinutesTable({
                 {row.author || "미입력"}
               </TableCell>
               <TableCell className="text-center @max-2xl:col-span-2 @max-2xl:col-start-2 @max-2xl:row-span-2 @max-2xl:row-start-3 @max-2xl:text-right">
-                <Badge
-                  className={cn(
-                    "h-6 rounded-md px-2 font-semibold",
-                    colors[row.status]
-                  )}
-                >
-                  {labels.status[row.status]}
-                </Badge>
+                <MinutesStatus status={row.status} />
               </TableCell>
               <TableCell className="text-center @max-2xl:col-start-3 @max-2xl:row-start-1 @max-2xl:-mt-2 @max-2xl:-mr-2">
-                <MinutesRowMenu row={row} onMoved={() => focusNear(index)} />
+                <MinutesRowMenu row={row} />
               </TableCell>
             </TableRow>
           ))}

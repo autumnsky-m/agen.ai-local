@@ -12,7 +12,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
 import { formatNumber } from "@/lib/format"
-import { RETENTION_DAYS } from "@/lib/quote/trash"
+import { documentCounts, RETENTION_DAYS } from "@/lib/quote/trash"
 import type { ProjectFolder } from "@/lib/quote/types"
 import { cn } from "@/lib/utils"
 
@@ -20,6 +20,7 @@ export function ProjectItemMenu({
   name,
   folder,
   published,
+  minutes,
   triggerRef,
   editing,
   onMove,
@@ -28,6 +29,7 @@ export function ProjectItemMenu({
   name: string
   folder?: ProjectFolder
   published?: boolean
+  minutes?: "shared" | "expired" | "draft"
   triggerRef: RefObject<HTMLButtonElement | null>
   editing?: boolean
   onMove: () => Promise<boolean>
@@ -35,10 +37,14 @@ export function ProjectItemMenu({
 }) {
   const hintId = useId()
   const confirmation = useBoolean()
-  const blocked = folder
+  const publishedCount = folder
     ? folder.quotes.filter((row) => row.status === "published").length
     : Number(!!published)
-  const count = folder?.quotes.length ?? 1
+  const sharedCount = folder
+    ? folder.minutes.filter((row) => row.status === "shared").length
+    : Number(minutes === "shared")
+  const blocked = publishedCount + sharedCount
+  const count = folder ? folder.quotes.length + folder.minutes.length : 1
   return (
     <>
       <DropdownMenu>
@@ -82,11 +88,18 @@ export function ProjectItemMenu({
               id={hintId}
               className="px-2.5 pt-0.5 pb-2 text-xs leading-5 break-keep text-muted-foreground"
             >
-              {folder
-                ? "발행 중인 견적 " +
-                  formatNumber(blocked) +
-                  "건의 발행을 먼저 취소해 주세요."
-                : "먼저 발행을 취소해야 이동할 수 있습니다."}
+              {publishedCount > 0 && (
+                <span className="block">
+                  발행 중인 견적 {formatNumber(publishedCount)}건의 발행을 먼저
+                  취소해 주세요.
+                </span>
+              )}
+              {sharedCount > 0 && (
+                <span className="block">
+                  공유 중인 회의록 {formatNumber(sharedCount)}건의 공유를 먼저
+                  중지해 주세요.
+                </span>
+              )}
             </p>
           )}
         </DropdownMenuContent>
@@ -101,9 +114,11 @@ export function ProjectItemMenu({
       >
         {folder
           ? count
-            ? `폴더와 안에 있는 견적 ${formatNumber(count)}건을 함께 이동합니다.`
+            ? `폴더와 안에 있는 문서를 함께 이동합니다. (${documentCounts(folder)})`
             : "빈 프로젝트 폴더를 이동합니다."
-          : "견적 1건의 모든 안과 품목을 함께 이동합니다."}
+          : minutes
+            ? "회의록 1건과 후속 업무를 함께 이동합니다."
+            : "견적 1건의 모든 안과 품목을 함께 이동합니다."}
         <span className="mt-1 block">
           {RETENTION_DAYS}일 동안 복원할 수 있으며 이후 자동으로 영구
           삭제됩니다.

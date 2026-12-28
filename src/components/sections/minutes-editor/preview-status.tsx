@@ -1,4 +1,4 @@
-import { ChevronDown, Info, TriangleAlert } from "lucide-react"
+import { ChevronDown, TriangleAlert } from "lucide-react"
 import { useFormContext, useWatch } from "react-hook-form"
 import { Button } from "@/components/ui/button"
 import {
@@ -6,9 +6,13 @@ import {
   DropdownMenuTrigger,
   DropdownMenuContent,
   DropdownMenuItem,
-  DropdownMenuSeparator,
 } from "@/components/ui/dropdown-menu"
 import type { MinutesFormValues } from "@/lib/validations/minutes"
+import {
+  publicChanged,
+  publicMinutes,
+  type PublicMinutes,
+} from "@/lib/minutes/public"
 import { previewStates, type DraftState } from "./draft-preview"
 
 export function PreviewStatus({
@@ -16,15 +20,12 @@ export function PreviewStatus({
   select,
 }: {
   dirty: boolean
-  select: (state: DraftState | "saveError") => void
+  select: (state: DraftState) => void
 }) {
   return (
     <>
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
-        <span className="flex items-center gap-1.5">
-          <Info aria-hidden className="size-4" />
-          예시 화면 · 실제로 저장되지 않습니다.
-        </span>
+        <span>AI 초안은 예시입니다. 메모는 전송되지 않습니다.</span>
         {dirty && (
           <span className="font-medium text-primary">
             저장하지 않은 변경 있음
@@ -41,7 +42,7 @@ export function PreviewStatus({
               />
             }
           >
-            상태 보기
+            AI 예시 보기
             <ChevronDown aria-hidden />
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end" className="w-44 rounded-xl p-1.5">
@@ -54,13 +55,6 @@ export function PreviewStatus({
                 {previewStates[state]}
               </DropdownMenuItem>
             ))}
-            <DropdownMenuSeparator />
-            <DropdownMenuItem
-              className="min-h-10"
-              onClick={() => select("saveError")}
-            >
-              저장 실패
-            </DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>
       </div>
@@ -90,65 +84,31 @@ export function SaveFailed({ retry }: { retry: () => void }) {
   )
 }
 
-function sharedFields(form: MinutesFormValues) {
-  const {
-    meetingDate,
-    startTime,
-    endTime,
-    location,
-    agenda,
-    author,
-    writtenOn,
-    attendees,
-    topics,
-    tasks,
-    decisions,
-    unresolved,
-    nextAgenda,
-    remarks,
-  } = form
-  return JSON.stringify([
-    meetingDate,
-    startTime,
-    endTime,
-    location,
-    agenda,
-    author,
-    writtenOn,
-    attendees,
-    topics,
-    tasks.map(({ content, assignee, due }) => [content, assignee, due]),
-    decisions,
-    unresolved,
-    nextAgenda,
-    remarks,
-  ])
-}
-
 // 메모·회의명 등 내부 항목을 고친 경우 공유본 변경으로 표시하지 않습니다.
 export function SharingStatus({
-  initial,
-  expired,
+  shared,
+  stopped,
+  busy,
+  onShare,
 }: {
-  initial: MinutesFormValues
-  expired: boolean
+  shared?: PublicMinutes
+  stopped: boolean
+  busy: boolean
+  onShare: () => void
 }) {
   const { control } = useFormContext<MinutesFormValues>()
-  const changed = useWatch({
-    control,
-    compute: (form: MinutesFormValues) =>
-      sharedFields(form) !== sharedFields(initial),
-    disabled: expired,
-  })
+  // 공유본만 교체해도 바로 비교되도록 폼 구독과 비교를 분리합니다.
+  const current = useWatch({ control, compute: publicMinutes })
+  const changed = shared && publicChanged(current, shared)
   return (
     <div
       role="status"
       className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-xl bg-accent px-4 py-3 text-sm leading-6 text-accent-foreground"
     >
-      {expired ? (
+      {!shared ? (
         <>
-          <strong>공유 만료됨</strong>이전 링크는 닫혔습니다. 다시 공유하면 새
-          링크가 발급됩니다.
+          <strong>{stopped ? "공유 중지됨" : "공유 만료됨"}</strong>이전 링크는
+          닫혔습니다. 다시 공유하면 새 링크가 발급됩니다.
         </>
       ) : changed ? (
         <>
@@ -160,6 +120,15 @@ export function SharingStatus({
           <strong>공유 중</strong>저장만 하면 공유한 내용은 바뀌지 않습니다.
         </>
       )}
+      <Button
+        variant="outline"
+        className="ml-auto"
+        disabled={busy}
+        onClick={onShare}
+        aria-haspopup="dialog"
+      >
+        {!shared ? "다시 공유" : changed ? "공유 내용 업데이트" : "공유 관리"}
+      </Button>
     </div>
   )
 }

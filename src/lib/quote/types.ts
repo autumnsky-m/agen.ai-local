@@ -1,3 +1,4 @@
+import type { MinutesListRow } from "@/lib/minutes/list"
 import type { SupplierImages } from "@/lib/supplier-images"
 import type { Quote, QuoteItem, Supplier } from "@/lib/validations/quote"
 
@@ -10,6 +11,7 @@ export type QuoteListRow = Pick<
 export type ProjectFolder = {
   name: string
   quotes: QuoteListRow[]
+  minutes: MinutesListRow[]
   latestIssueDate: string | null
   manual: boolean
   version?: string

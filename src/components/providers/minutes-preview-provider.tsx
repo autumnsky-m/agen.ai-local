@@ -1,87 +1,56 @@
 "use client"
 
 import { usePathname, useRouter } from "next/navigation"
-import { createContext, useContext, useState, type ReactNode } from "react"
-
+import { createContext, useContext, type ReactNode } from "react"
+import { toast } from "sonner"
 import { useQuotePreviews } from "@/components/providers/quote-preview-provider"
-import { koreaDate } from "@/lib/format"
+import { minutesDraftIds } from "@/hooks/use-minutes-draft"
+import { actionFallback } from "@/lib/action-fallback"
 import {
-  emptyMinutes,
-  exampleMinutes,
-  copyMinutes,
-  type MinutesPreview,
-} from "@/lib/minutes/examples"
+  duplicateMinutesAction,
+  openMinutesAction,
+} from "@/lib/minutes-store/actions"
 
-type PreviewState = {
-  rows: MinutesPreview[]
+type MinutesActions = {
   openMinutesDraft: () => void
-  duplicate: (row: MinutesPreview) => void
-  moveToTrash: (row: MinutesPreview) => void
+  duplicate: (id: string) => void
 }
 
-const PreviewContext = createContext<PreviewState | null>(null)
+const Context = createContext<MinutesActions | null>(null)
 
-// 로그인한 회원별로 업무 화면을 이동하는 동안만 유지하는 예시입니다.
-export function MinutesPreviewProvider({
-  author,
-  children,
-}: {
-  author: string
-  children: ReactNode
-}) {
-  const { activeProject, startOpening } = useQuotePreviews()
+export function MinutesPreviewProvider({ children }: { children: ReactNode }) {
+  const { memberId, activeProject, startOpening } = useQuotePreviews()
   const router = useRouter()
   const pathname = usePathname()
-  const [rows, setRows] = useState(exampleMinutes)
-
-  function openMinutesDraft() {
-    startOpening(() => {
-      // 지금 열려 있는 편집기는 재사용하지 않아 입력 상태가 섞이지 않습니다.
-      const previous = rows.find(
-        (row) => !row.title && !row.isCopy && pathname !== `/minutes/${row.id}`
-      )
-      const draft: MinutesPreview = {
-        ...emptyMinutes(author, koreaDate(new Date()), activeProject),
-        id: previous?.id ?? crypto.randomUUID(),
-        status: "draft",
+  function open(source?: string) {
+    startOpening(async () => {
+      const exclude = minutesDraftIds(memberId)
+      if (pathname.startsWith("/minutes/")) exclude.push(pathname.slice(9))
+      const result = await (
+        source
+          ? duplicateMinutesAction(source)
+          : openMinutesAction(exclude, activeProject)
+      ).catch(actionFallback(null))
+      if (!result?.ok) {
+        toast.error(
+          source
+            ? "회의록을 복제하지 못했습니다. 다시 시도해 주세요."
+            : "새 회의록을 열지 못했습니다. 프로젝트를 확인하고 다시 시도해 주세요."
+        )
+        return
       }
-      setRows((current) => [
-        draft,
-        ...current.filter((row) => row.id !== draft.id),
-      ])
-      router.push(`/minutes/${draft.id}`)
+      router.push(`/minutes/${result.id}`)
     })
   }
-
-  function duplicate(row: MinutesPreview) {
-    startOpening(() => {
-      const copy = copyMinutes(row)
-      setRows((current) => [copy, ...current])
-      router.push(`/minutes/${copy.id}`)
-    })
-  }
-
-  function moveToTrash(row: MinutesPreview) {
-    if (row.status === "shared") return
-    setRows((current) => current.filter((item) => item.id !== row.id))
-  }
-
   return (
-    <PreviewContext
-      value={{
-        rows,
-        openMinutesDraft,
-        duplicate,
-        moveToTrash,
-      }}
-    >
+    <Context value={{ openMinutesDraft: () => open(), duplicate: open }}>
       {children}
-    </PreviewContext>
+    </Context>
   )
 }
 
 export function useMinutesPreviews() {
-  const state = useContext(PreviewContext)
+  const state = useContext(Context)
   if (!state) throw new Error("MinutesPreviewProvider 안에서 사용해 주세요.")
   return state
 }

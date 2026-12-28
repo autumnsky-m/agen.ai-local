@@ -1,5 +1,8 @@
 "use client"
 
+import { guardNavigation } from "@/hooks/use-unsaved-guard"
+import { matchesMinutes, type MinutesListRow } from "@/lib/minutes/list"
+import { ProjectDocuments } from "./project-documents"
 import { ChevronRight } from "lucide-react"
 import Link from "next/link"
 import { useRouter, useSearchParams } from "next/navigation"
@@ -25,9 +28,11 @@ import { QuoteTable } from "./quote-table"
 
 export function QuoteList({
   quotes,
+  minutes,
   manualFolders,
 }: {
   quotes: QuoteListRow[]
+  minutes: MinutesListRow[]
   manualFolders: { name: string; version: string }[]
 }) {
   const { activeProject, restoringProject } = useQuotePreviews()
@@ -52,7 +57,11 @@ export function QuoteList({
   }, [listed])
 
   const versions = new Map(manualFolders.map((f) => [f.name, f.version]))
-  const { folders, unfiled } = groupProjects(quotes, [...versions.keys()])
+  const { folders, unfiled } = groupProjects(
+    quotes,
+    [...versions.keys()],
+    minutes
+  )
   const current = folders.find((folder) => folder.name === activeProject)
 
   // 같은 탭의 탐색 위치를 읽은 뒤 존재하지 않는 폴더 주소만 정리합니다.
@@ -99,13 +108,13 @@ function ProjectBrowser({
         (folder) =>
           !query ||
           matchesProjectText(folder.name, query) ||
-          folder.quotes.some((row) => matchesQuote(row, query))
+          folder.quotes.some((row) => matchesQuote(row, query)) ||
+          folder.minutes.some((row) => matchesMinutes(row, query))
       )
-  const source = current?.quotes ?? (query ? all : unfiled)
+  const source = query ? all : unfiled
   const visible = query
     ? source.filter((row) => matchesQuote(row, query))
     : source
-  const heading = current ? "견적서" : "프로젝트 폴더"
 
   function clearSearch() {
     setSearch("")
@@ -119,6 +128,7 @@ function ProjectBrowser({
           current ? (
             <span className="flex min-w-0 flex-col items-start gap-1 md:flex-row md:items-center md:gap-3">
               <Link
+                onNavigate={guardNavigation}
                 href="/quotes"
                 className="inline-flex shrink-0 items-center gap-1 rounded-sm text-sm font-medium text-muted-foreground hover:text-primary focus-visible:outline-ring md:text-lg"
               >
@@ -154,63 +164,66 @@ function ProjectBrowser({
         }
       />
       <div className="@container flex min-w-0 flex-1 flex-col gap-4 rounded-b-2xl bg-background/70 px-4 py-5 lg:gap-5 lg:p-6">
-        <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-3">
-          <h2 className="flex items-baseline gap-2 text-lg font-semibold tracking-tight">
-            {heading}
-            <span className="text-base font-bold text-primary tabular-nums">
-              {formatNumber(current ? visible.length : filteredFolders.length)}
-              {current ? "건" : ""}
-            </span>
-          </h2>
-          <ListSearch
+        {current ? (
+          <ProjectDocuments
+            folder={current}
             searchRef={searchRef}
-            value={search}
-            onChange={setSearch}
-            onClear={clearSearch}
-            label={current ? "폴더 내 검색" : "프로젝트명, 견적명, 광고주 검색"}
-            placeholder={
-              current
-                ? "폴더 내 견적명, 광고주 검색"
-                : "프로젝트·견적명·광고주 검색"
-            }
+            search={search}
+            onSearch={setSearch}
+            clearSearch={clearSearch}
           />
-          <span role="status" className="sr-only">
-            {query &&
-              `검색 결과 폴더 ${filteredFolders.length}개, 견적 ${visible.length}건`}
-          </span>
-        </div>
-        {filteredFolders.length > 0 && (
-          <ProjectFolders folders={filteredFolders} searchRef={searchRef} />
-        )}
-        {!current && !query && !folders.length && unfiled.length > 0 && (
-          <p className="rounded-xl border border-dashed bg-card p-5 text-center text-muted-foreground">
-            행사명을 입력하고 견적을 저장하면 프로젝트 폴더가 만들어집니다.
-          </p>
-        )}
-        {visible.length > 0 ? (
-          <section
-            aria-label={
-              current ? "폴더 내 견적" : query ? "검색된 견적" : "미분류 견적"
-            }
-            className="min-w-0"
-          >
-            {!current && (
-              <h2 className="mt-2 mb-3.5 flex items-baseline gap-2 text-lg font-semibold tracking-tight">
-                {query ? "검색된 견적" : "미분류 견적"}
+        ) : (
+          <>
+            <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-3">
+              <h2 className="flex items-baseline gap-2 text-lg font-semibold tracking-tight">
+                프로젝트 폴더
                 <span className="text-base font-bold text-primary tabular-nums">
-                  {formatNumber(visible.length)}건
+                  {formatNumber(filteredFolders.length)}
                 </span>
               </h2>
+              <ListSearch
+                searchRef={searchRef}
+                value={search}
+                onChange={setSearch}
+                onClear={clearSearch}
+                label="프로젝트명, 견적명, 광고주, 회의명, 작성자 검색"
+                placeholder="프로젝트·문서명·광고주·작성자 검색"
+              />
+              <span role="status" className="sr-only">
+                {query &&
+                  `검색 결과 폴더 ${filteredFolders.length}개, 견적 ${visible.length}건`}
+              </span>
+            </div>
+            {filteredFolders.length > 0 && (
+              <ProjectFolders folders={filteredFolders} searchRef={searchRef} />
             )}
-            <QuoteTable data={visible} searchRef={searchRef} />
-          </section>
-        ) : (
-          !filteredFolders.length && (
-            <QuoteListEmpty
-              inProject={!!current}
-              onClear={query ? clearSearch : undefined}
-            />
-          )
+            {!query && !folders.length && unfiled.length > 0 && (
+              <p className="rounded-xl border border-dashed bg-card p-5 text-center text-muted-foreground">
+                행사명을 입력하고 견적을 저장하면 프로젝트 폴더가 만들어집니다.
+              </p>
+            )}
+            {visible.length > 0 ? (
+              <section
+                aria-label={query ? "검색된 견적" : "미분류 견적"}
+                className="min-w-0"
+              >
+                <h2 className="mt-2 mb-3.5 flex items-baseline gap-2 text-lg font-semibold tracking-tight">
+                  {query ? "검색된 견적" : "미분류 견적"}
+                  <span className="text-base font-bold text-primary tabular-nums">
+                    {formatNumber(visible.length)}건
+                  </span>
+                </h2>
+                <QuoteTable data={visible} searchRef={searchRef} />
+              </section>
+            ) : (
+              !filteredFolders.length && (
+                <QuoteListEmpty
+                  inProject={false}
+                  onClear={query ? clearSearch : undefined}
+                />
+              )
+            )}
+          </>
         )}
       </div>
     </>

@@ -1,13 +1,6 @@
-import { FileText, NotebookPen, Sparkles, Upload, X } from "lucide-react"
-import { useRef, useState } from "react"
+import { NotebookPen, Sparkles } from "lucide-react"
 import { Controller, useFormContext } from "react-hook-form"
 
-import {
-  Attachment,
-  AttachmentContent,
-  AttachmentMedia,
-  AttachmentTitle,
-} from "@/components/ui/attachment"
 import { Button } from "@/components/ui/button"
 import { Field, FieldError } from "@/components/ui/field"
 import { Textarea } from "@/components/ui/textarea"
@@ -19,6 +12,7 @@ import {
 } from "@/lib/validations/minutes"
 import { cn } from "@/lib/utils"
 
+import { TranscriptImport } from "./transcript-import"
 import { controlStyle, panel, SectionTitle } from "./fields"
 
 export function MeetingMemo({
@@ -31,64 +25,22 @@ export function MeetingMemo({
   offline: boolean
 }) {
   const { control, clearErrors } = useFormContext<MinutesFormValues>()
-  const upload = useRef<HTMLInputElement>(null)
   const mobile = useIsMobile()
-  const [file, setFile] = useState("")
   return (
     <section
       aria-label="회의 메모"
       className={cn(panel, "flex flex-col gap-3")}
     >
-      <SectionTitle
-        icon={NotebookPen}
-        action={
-          <Button
-            type="button"
-            size="sm"
-            variant="outline"
-            className="h-9 px-3"
-            onClick={() => upload.current?.click()}
-          >
-            <Upload aria-hidden />
-            전사본 올리기
-          </Button>
-        }
-      >
+      <SectionTitle icon={NotebookPen} action={<TranscriptImport />}>
         <label htmlFor="meeting-memo">회의 메모</label>
       </SectionTitle>
-      <input
-        hidden
-        ref={upload}
-        type="file"
-        accept=".txt,.srt,.docx"
-        onChange={(e) => {
-          const next = e.target.files?.[0]
-          if (next) setFile(next.name)
-          e.target.value = ""
-        }}
-      />
-      {file && (
-        <Attachment size="sm" className="w-full flex-nowrap">
-          <AttachmentMedia>
-            <FileText aria-hidden />
-          </AttachmentMedia>
-          <AttachmentContent>
-            <AttachmentTitle>{file}</AttachmentTitle>
-            <span className="text-muted-foreground">
-              예시 화면에서는 파일을 읽지 않습니다.
-            </span>
-          </AttachmentContent>
-          <Button
-            type="button"
-            variant="ghost"
-            size="icon"
-            onClick={() => setFile("")}
-            aria-label="선택한 파일 지우기"
-          >
-            <X aria-hidden />
-          </Button>
-        </Attachment>
-      )}
+      <p
+        id="transcript-formats"
+        className="-mt-1 text-xs leading-5 break-keep text-muted-foreground"
+      >
+        TXT · SRT · DOCX · 최대 10MB{" "}
+        <span className="ml-1 inline-block">파일에서 글자만 가져옵니다.</span>
+      </p>
       <Controller
         name="memo"
         control={control}
@@ -137,20 +89,22 @@ export function MeetingMemo({
           )
         }}
       />
-      <Button
-        type="button"
-        size="lg"
-        className="w-full font-semibold"
-        disabled={mobile || busy || offline}
-        onClick={onGenerate}
-      >
-        <Sparkles aria-hidden />
-        {busy
-          ? "초안 생성 중"
-          : mobile
-            ? "AI 회의록 생성은 PC에서 가능합니다"
-            : "AI 회의록 생성"}
-      </Button>
+      {process.env.NODE_ENV === "development" && (
+        <Button
+          type="button"
+          size="lg"
+          className="w-full font-semibold"
+          disabled={mobile || busy || offline}
+          onClick={onGenerate}
+        >
+          <Sparkles aria-hidden />
+          {busy
+            ? "초안 생성 중"
+            : mobile
+              ? "AI 회의록 생성은 PC에서 가능합니다"
+              : "AI 회의록 생성"}
+        </Button>
+      )}
     </section>
   )
 }

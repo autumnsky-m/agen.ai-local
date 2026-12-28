@@ -30,7 +30,7 @@ export default async function LoginPage({ searchParams }: PageProps<"/login">) {
   return (
     <AuthFrame
       title="로그인"
-      description="Google 계정으로 견적 관리에 로그인하세요."
+      description="Google 계정으로 업무 관리에 로그인하세요."
     >
       {withdrawn === "done" || withdrawn === "queued" ? (
         <p role="status" className="rounded-xl bg-muted p-3 text-sm leading-6">

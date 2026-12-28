@@ -22,12 +22,6 @@ export const previewStates = {
   offline: "PC 연결 안 됨",
 } as const
 export type DraftState = keyof typeof previewStates
-export function initialDraft(id: string): DraftState {
-  if (id === "example-1") return "ready"
-  if (id === "example-3") return "offline"
-  if (id === "example-4") return "failed"
-  return "idle"
-}
 const highlights = [
   [CircleCheck, "결정 사항", "일반 입장과 사전 예약 대기 줄을 분리합니다."],
   [
@@ -158,8 +152,8 @@ export function DraftPreview({
                 <MonitorOff aria-hidden className="mb-1 size-7 text-primary" />
                 <p className="font-semibold text-foreground">PC 연결 안 됨</p>
                 <p>
-                  PC에서 ‘내 계정’을 열고 도우미를 설치한 뒤 AI 서비스를 선택해
-                  연결하세요.
+                  설정에서 ‘AI 연결’을 열면 서비스별 준비 상태를 확인할 수
+                  있습니다.
                 </p>
                 <p className="text-xs">
                   현재는 연결 방법만 미리 볼 수 있습니다.

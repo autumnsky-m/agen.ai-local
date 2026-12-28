@@ -6,6 +6,8 @@ import {
   Save,
   Share2,
 } from "lucide-react"
+import { useState } from "react"
+import { downloadMinutes } from "@/lib/minutes/download"
 import Link from "next/link"
 import { useFormContext, useWatch } from "react-hook-form"
 
@@ -27,17 +29,43 @@ import { cn } from "@/lib/utils"
 import type { EditorNotice } from "./preview-dialog"
 
 export function EditorHeader({
+  id,
   status,
   dirty,
+  busy,
+  copyOnly,
   onCheck,
+  onShare,
   notify,
 }: {
+  id: string
   status: MinutesListRow["status"]
   dirty: boolean
+  busy: boolean
+  copyOnly: boolean
   onCheck: () => void
+  onShare: () => void
   notify: (notice: EditorNotice) => void
 }) {
-  const { control } = useFormContext<MinutesFormValues>()
+  const { control, getValues } = useFormContext<MinutesFormValues>()
+  const [exporting, setExporting] = useState(false)
+  async function download(format: "word" | "pdf") {
+    if (exporting) return
+    setExporting(true)
+    try {
+      const error = await downloadMinutes(id, getValues(), format)
+      if (error)
+        notify({ title: "문서를 내보낼 수 없습니다", description: error })
+    } catch {
+      notify({
+        title: "문서를 내려받지 못했습니다",
+        description:
+          "입력한 내용은 그대로 남아 있습니다. 잠시 후 다시 시도해 주세요.",
+      })
+    } finally {
+      setExporting(false)
+    }
+  }
   const title = useWatch({ control, name: "title" }).trim() || "새 회의록"
   return (
     <OperatorPageHeader
@@ -83,13 +111,9 @@ export function EditorHeader({
             type="button"
             variant="outline"
             size="lg"
-            onClick={() =>
-              notify({
-                title: "회의록 공유",
-                description:
-                  "기본 정보, 회의 내용, 회의 결과, 특이사항만 공유합니다. 예시 화면에서는 공유 링크를 만들지 않습니다.",
-              })
-            }
+            disabled={busy}
+            onClick={onShare}
+            aria-haspopup="dialog"
             className="max-sm:flex-1 max-sm:px-2"
           >
             <Share2 aria-hidden className="max-[380px]:hidden" />
@@ -97,6 +121,7 @@ export function EditorHeader({
           </Button>
           <DropdownMenu>
             <DropdownMenuTrigger
+              disabled={exporting}
               render={
                 <Button
                   type="button"
@@ -107,7 +132,7 @@ export function EditorHeader({
               }
             >
               <Download aria-hidden className="max-[380px]:hidden" />
-              문서 내보내기
+              {exporting ? "파일 만드는 중…" : "문서 내보내기"}
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end" className="w-44 rounded-xl p-1.5">
               {["Word (.docx)", "PDF"].map((type, index) => {
@@ -116,13 +141,7 @@ export function EditorHeader({
                   <DropdownMenuItem
                     key={type}
                     className="min-h-10 gap-2 px-3"
-                    onClick={() =>
-                      notify({
-                        title: type + " 내보내기",
-                        description:
-                          "현재 입력한 내용으로 문서를 만듭니다. 예시 화면에서는 파일을 내려받을 수 없습니다.",
-                      })
-                    }
+                    onClick={() => void download(index === 0 ? "word" : "pdf")}
                   >
                     <Icon aria-hidden />
                     {type}
@@ -134,6 +153,7 @@ export function EditorHeader({
           <Button
             type="button"
             size="lg"
+            disabled={busy || copyOnly}
             onClick={onCheck}
             className="font-semibold max-sm:flex-1 max-sm:px-2"
           >

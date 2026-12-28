@@ -1,8 +1,7 @@
 "use client"
 
-import { Info, NotebookText, Plus, RotateCcw, SearchX } from "lucide-react"
+import { NotebookText, Plus, RotateCcw, SearchX } from "lucide-react"
 import { useRef, useState } from "react"
-import { useBoolean } from "usehooks-ts"
 
 import { EmptyState } from "@/components/common/empty-state"
 import { ListSearch } from "@/components/common/list-search"
@@ -11,8 +10,7 @@ import { useMinutesPreviews } from "@/components/providers/minutes-preview-provi
 import { useQuotePreviews } from "@/components/providers/quote-preview-provider"
 import { Button } from "@/components/ui/button"
 import { formatNumber } from "@/lib/format"
-import { exampleMinutes } from "@/lib/minutes/examples"
-import { matchesMinutes } from "@/lib/minutes/list"
+import { matchesMinutes, type MinutesListRow } from "@/lib/minutes/list"
 
 import { MinutesTable } from "./minutes-table"
 
@@ -32,17 +30,11 @@ function NewMinutesButton() {
   )
 }
 
-export function MinutesList() {
-  const { rows } = useMinutesPreviews()
-  const examples = useBoolean(true)
+export function MinutesList({ rows }: { rows: MinutesListRow[] }) {
   const [search, setSearch] = useState("")
   const searchRef = useRef<HTMLInputElement>(null)
   const query = search.trim()
-  const visible = rows.filter(
-    (row) =>
-      (examples.value || !exampleMinutes.includes(row)) &&
-      matchesMinutes(row, query)
-  )
+  const visible = rows.filter((row) => matchesMinutes(row, query))
   const Icon = query ? SearchX : NotebookText
 
   function clearSearch() {
@@ -78,7 +70,7 @@ export function MinutesList() {
           />
         </div>
         {visible.length ? (
-          <MinutesTable rows={visible} searchRef={searchRef} />
+          <MinutesTable rows={visible} />
         ) : (
           <div className="flex flex-1 flex-col justify-center py-10 break-keep">
             <EmptyState
@@ -112,20 +104,6 @@ export function MinutesList() {
             />
           </div>
         )}
-        <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-[13px] text-muted-foreground">
-          <p className="flex items-start gap-1.5 leading-5 break-keep">
-            <Info aria-hidden className="mt-0.5 size-4 shrink-0" />
-            예시 화면입니다. 새로고침하면 변경 내용이 초기화됩니다.
-          </p>
-          <Button
-            type="button"
-            variant="link"
-            className="ml-auto px-0 text-[13px]"
-            onClick={examples.toggle}
-          >
-            {examples.value ? "예시 숨기기" : "예시 보기"}
-          </Button>
-        </div>
       </div>
     </>
   )

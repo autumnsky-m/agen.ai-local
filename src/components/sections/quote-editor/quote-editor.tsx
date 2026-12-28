@@ -76,7 +76,7 @@ export function QuoteEditor({
   onReload,
 }: QuoteEditorProps) {
   const router = useRouter()
-  const { newDraft, finishDraft } = useQuotePreviews()
+  const { memberId, newDraft, finishDraft } = useQuotePreviews()
   const published = status === "published"
   const suggestedTitle =
     newDraft?.id === id && !defaultValues.title
@@ -99,7 +99,14 @@ export function QuoteEditor({
     supplierRevision: initialSupplierRevision,
   })
   const [conflict, setConflict] = useState<"quote" | "supplier" | null>(null)
-  const draft = useQuoteDraft(form, id, status, base.values, base.updatedAt)
+  const draft = useQuoteDraft(
+    form,
+    memberId,
+    id,
+    status,
+    base.values,
+    base.updatedAt
+  )
   const hasRecovery = !!draft.recovery
   const overviewEdit = useBoolean(!published && !defaultValues.title.trim())
   const supplierEdit = useBoolean()

@@ -24,8 +24,8 @@ export default async function OperatorLayout({ children }: LayoutProps<"/">) {
       }
     >
       <SessionGuard />
-      <QuotePreviewProvider key={viewer.id}>
-        <MinutesPreviewProvider author={viewer.name}>
+      <QuotePreviewProvider key={viewer.id} memberId={viewer.id}>
+        <MinutesPreviewProvider>
           <AppSidebar name={viewer.name} photo={viewer.photo} />
           <SidebarInset className="min-w-0 bg-card md:my-2.5 md:mr-2.5 md:rounded-2xl md:border md:shadow-xs">
             {children}

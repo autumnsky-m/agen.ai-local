@@ -12,15 +12,20 @@ describe("Google 로그인 복귀", () => {
     "/auth/callback",
     "/q/secret",
     "/quotes/../admin",
+    "/minutes/example-1",
+    "/minutes/282bed38-bd65-4ff3-957e-c80bf58beeda/presence",
+    "/minutes?next=//example.org",
     "/trash?next=//example.org",
     ["/supplier"],
     undefined,
   ])("잘못된 주소 %j는 기본 화면만 허용", (value) => {
     expect(returnPath(value)).toBe("/quotes")
   })
-  it("알려진 업무 화면과 견적 UUID만 복원", () => {
+  it("알려진 업무 화면과 견적·회의록 UUID만 복원", () => {
     for (const path of [
       "/supplier",
+      "/minutes",
+      "/minutes/282bed38-bd65-4ff3-957e-c80bf58beeda",
       "/trash",
       "/admin/users",
       "/account/team",

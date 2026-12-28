@@ -15,9 +15,14 @@ import { breakpoints } from "@/config/breakpoints"
  *
  * shadcn `sidebar` 컴포넌트가 이 훅(이름: useIsMobile)을 사용하므로 이름을 유지합니다.
  */
-export function useIsMobile() {
+export function useIsMobile(unit: "px" | "rem" = "px") {
   const isClient = useIsClient()
-  const isMobile = useMediaQuery({ maxWidth: breakpoints.md - 1 })
+  // Tailwind의 md:와 함께 표시 여부를 제어할 때는 사용자 기본 글꼴 크기를 따릅니다.
+  const isMobile = useMediaQuery(
+    unit === "rem"
+      ? { query: `not all and (min-width: ${breakpoints.md / 16}rem)` }
+      : { maxWidth: breakpoints.md - 1 }
+  )
 
   return isClient && isMobile
 }

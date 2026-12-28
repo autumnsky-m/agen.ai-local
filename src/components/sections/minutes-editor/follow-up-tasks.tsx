@@ -11,11 +11,21 @@ import {
 } from "@/components/ui/table"
 import { minutesLabels } from "@/lib/minutes/labels"
 import { cn } from "@/lib/utils"
-import type { MinutesFormValues } from "@/lib/validations/minutes"
+import type { MinutesFormValues, MinutesTask } from "@/lib/validations/minutes"
 import { SectionTitle, panel, TextField, DateField } from "./fields"
 import { AddButton, RemoveButton, Choice } from "./list-controls"
 
-function TaskRow({ index, remove }: { index: number; remove: () => void }) {
+type StatusProps = {
+  onStatus: (index: number, status: MinutesTask["status"]) => void
+  pending: boolean
+}
+
+function TaskRow({
+  index,
+  remove,
+  onStatus,
+  pending,
+}: StatusProps & { index: number; remove: () => void }) {
   const { control } = useFormContext<MinutesFormValues>()
   const { field } = useController({ control, name: `tasks.${index}.status` })
   const prefix = `업무 ${index + 1} `
@@ -27,9 +37,10 @@ function TaskRow({ index, remove }: { index: number; remove: () => void }) {
           <Checkbox
             aria-label={prefix + "완료"}
             checked={done}
+            disabled={pending}
             className="size-[18px]"
             onCheckedChange={(checked) =>
-              field.onChange(checked ? "done" : "pending")
+              onStatus(index, checked ? "done" : "pending")
             }
           />
           <TextField
@@ -67,7 +78,8 @@ function TaskRow({ index, remove }: { index: number; remove: () => void }) {
         <Choice
           label={prefix + "진행 상태"}
           value={field.value}
-          onChange={field.onChange}
+          disabled={pending}
+          onChange={(status) => onStatus(index, status)}
           options={minutesLabels.taskStatus}
           className={cn(
             "border-transparent font-semibold",
@@ -86,7 +98,7 @@ function TaskRow({ index, remove }: { index: number; remove: () => void }) {
   )
 }
 
-export function FollowUpTasks() {
+export function FollowUpTasks({ onStatus, pending }: StatusProps) {
   const { control } = useFormContext<MinutesFormValues>()
   const { fields, append, remove } = useFieldArray({
     control,
@@ -142,6 +154,8 @@ export function FollowUpTasks() {
                 <TaskRow
                   key={item.key}
                   index={index}
+                  onStatus={onStatus}
+                  pending={pending}
                   remove={() => remove(index)}
                 />
               ))}

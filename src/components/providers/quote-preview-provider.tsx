@@ -24,6 +24,7 @@ import { normalizeProjectName } from "@/lib/quote/projects"
 import type { QuoteListRow } from "@/lib/quote/types"
 
 type PreviewState = {
+  memberId: string
   activeProject: string | undefined
   restoringProject: boolean
   openProject: (name: string) => void
@@ -47,7 +48,13 @@ function rememberedProject(key: string) {
 }
 
 // 두 문서의 진입점이 폴더 위치와 한 번에 한 건만 여는 잠금을 공유합니다.
-export function QuotePreviewProvider({ children }: { children: ReactNode }) {
+export function QuotePreviewProvider({
+  children,
+  memberId,
+}: {
+  children: ReactNode
+  memberId: string
+}) {
   // 주소에는 행사명 대신 현재 탭에서만 쓰는 식별자를 넣습니다.
   const [visited, setVisited] = useState(new Map<string, string>())
   const pathname = usePathname()
@@ -106,7 +113,7 @@ export function QuotePreviewProvider({ children }: { children: ReactNode }) {
       try {
         const result = source
           ? await duplicateQuoteAction(source.id)
-          : await createQuoteAction(quoteDraftIds())
+          : await createQuoteAction(quoteDraftIds(memberId))
         if (!result.ok) {
           toast.error(message)
           return
@@ -126,6 +133,7 @@ export function QuotePreviewProvider({ children }: { children: ReactNode }) {
   return (
     <PreviewContext
       value={{
+        memberId,
         openDraft,
         startOpening,
         opening,

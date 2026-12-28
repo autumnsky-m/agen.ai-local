@@ -174,6 +174,34 @@ describe("휴지통 서버 액션", () => {
     expect(revalidatePath).not.toHaveBeenCalled()
   })
 
+  it("회의록 이동과 개별 복원·혼합 영구 삭제 후 두 목록을 갱신한다", async () => {
+    const batchId = randomUUID()
+    const result = {
+      ok: true as const,
+      batchId,
+      quoteIds: [],
+      minutesIds: [id],
+    }
+    vi.mocked(quoteStore.moveToTrash).mockResolvedValueOnce(result)
+    vi.mocked(quoteStore.restore).mockResolvedValueOnce(result)
+    vi.mocked(quoteStore.purge).mockResolvedValueOnce(result)
+    expect(await moveToTrashAction({ kind: "minutes", id })).toEqual(result)
+    expect(
+      await restoreAction({ kind: "minutes", batchId, minutesId: id })
+    ).toEqual(result)
+    const batch = {
+      kind: "batch" as const,
+      batchId,
+      count: 2,
+      minutesIds: [id],
+    }
+    expect(await purgeAction(batch)).toEqual(result)
+    expect(quoteStore.purge).toHaveBeenCalledWith(batch)
+    expect(revalidatePath).toHaveBeenCalledWith("/minutes")
+    expect(revalidatePath).toHaveBeenCalledWith("/quotes")
+    expect(revalidatePath).toHaveBeenCalledWith("/trash")
+  })
+
   it("이동 대상이 달라졌을 때 최신 목록을 갱신한다", async () => {
     vi.mocked(quoteStore.moveToTrash).mockResolvedValueOnce({
       ok: false,

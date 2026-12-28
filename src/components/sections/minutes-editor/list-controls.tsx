@@ -54,12 +54,14 @@ export function RemoveButton({
 export function Choice<T extends string>({
   value,
   options,
+  disabled,
   label,
   onChange,
   className,
 }: {
   value: T
   options: Record<T, string>
+  disabled?: boolean
   label: string
   onChange: (value: T) => void
   className?: string
@@ -67,6 +69,7 @@ export function Choice<T extends string>({
   return (
     <Select
       items={options}
+      disabled={disabled}
       value={value}
       onValueChange={(next) => {
         if (next !== null) onChange(next)

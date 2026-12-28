@@ -3,6 +3,7 @@ import {
   ArrowUp,
   Bold,
   Code,
+  Ellipsis,
   Heading1,
   Heading2,
   Heading3,
@@ -46,6 +47,7 @@ import {
   PopoverTrigger,
 } from "@/components/ui/popover"
 import { Separator } from "@/components/ui/separator"
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { Textarea } from "@/components/ui/textarea"
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group"
 import {
@@ -53,6 +55,7 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from "@/components/ui/tooltip"
+import { useIsMobile } from "@/hooks/use-mobile"
 import { useUnsavedGuard } from "@/hooks/use-unsaved-guard"
 import {
   formatLine,
@@ -124,7 +127,7 @@ function Options({
           value.find((item) => !next.includes(item))
         if (key) onPress(key)
       }}
-      className="bg-card"
+      className="bg-card max-md:w-full max-md:min-w-0"
     >
       {Object.entries(options).map(([key, format]) => {
         const [name, Mark, shortcut] = format!
@@ -135,14 +138,14 @@ function Options({
                 <ToggleGroupItem
                   value={key}
                   aria-label={name}
-                  className="h-8 min-w-9 gap-1.5 text-[13px] aria-pressed:bg-accent aria-pressed:text-accent-foreground max-md:h-9"
+                  className="h-8 min-w-9 gap-1.5 text-[13px] aria-pressed:bg-accent aria-pressed:text-accent-foreground max-md:h-9 max-md:min-w-0 max-md:flex-1 max-md:px-0!"
                   onMouseDown={(e) => e.preventDefault()}
                 />
               }
             >
               <Mark aria-hidden />
               {named && (
-                <span aria-hidden className="@max-lg:hidden">
+                <span aria-hidden className="max-md:hidden @max-lg:hidden">
                   {name}
                 </span>
               )}
@@ -255,7 +258,7 @@ function TopicNote({ editor }: { editor: ViewRef }) {
             type="button"
             variant="ghost"
             size="sm"
-            className="h-8 gap-1.5 px-2 text-[13px] max-md:h-9"
+            className="h-8 gap-1.5 px-2 text-[13px] max-md:h-9 max-md:px-1"
           />
         }
       >
@@ -321,6 +324,17 @@ export function DocumentToolbar({
   canUndo: boolean
   canRedo: boolean
 }) {
+  const mobile = useIsMobile("rem")
+  const [tab, setTab] = useState("paragraph")
+  // 입력 중인 팝업을 유지합니다. 글꼴 변경 시에도 탭과 패널이 함께 전환되도록
+  // 표시 여부는 CSS에서만 제어하고 작은 화면에서만 비활성 패널을 숨깁니다.
+  const panelProps = {
+    keepMounted: true,
+    tabIndex: -1,
+    hidden: false,
+    inert: false,
+    ...(!mobile && { role: "presentation", "aria-labelledby": undefined }),
+  }
   // 바꿀 것이 없는 명령(끝까지 들여쓴 문단 등)은 조용히 넘깁니다.
   function run(command: Command) {
     const view = editor.current
@@ -338,117 +352,161 @@ export function DocumentToolbar({
     run(command)
   }
   return (
-    <div
+    <Tabs
       ref={ref}
       role="group"
       aria-label="문단 편집"
-      // 휴대폰에서는 여러 줄로 쌓이지 않게 한 줄을 옆으로 밀어 씁니다.
-      className="sticky top-(--editor-sticky) z-10 flex flex-wrap items-center gap-x-1 gap-y-1 rounded-t-xl border-b bg-muted/95 p-2 text-muted-foreground backdrop-blur max-md:flex-nowrap max-md:overflow-x-auto max-md:*:shrink-0"
+      value={linkOpen ? "text" : tab}
+      onValueChange={setTab}
+      className="sticky top-(--editor-sticky) z-10 flex flex-wrap items-center gap-1 rounded-t-xl border-b bg-muted/95 p-2 text-muted-foreground backdrop-blur max-md:px-1.5 max-md:pt-1.5 data-horizontal:flex-row"
     >
-      <Options
-        label="문단 서식"
-        options={headings}
-        value={[active]}
-        named
-        // 눌린 서식을 다시 누르면 섞인 선택을 그 서식으로 맞춥니다.
-        onPress={(kind) => format(kind as Kind)}
-      />
-      <Options
-        label="목록"
-        options={lists}
-        value={[active]}
-        onPress={(kind) => format(kind as Kind, toggleLine(kind as Kind))}
-      />
-      <DropdownMenu>
-        <DropdownMenuTrigger
-          render={
-            <Button
-              type="button"
-              variant="ghost"
-              size="sm"
-              aria-label="서식 더보기"
-              className={cn(
-                "h-8 gap-1 px-2 text-[13px] max-md:h-9",
-                more.includes(active) && "bg-accent text-accent-foreground"
-              )}
-            />
-          }
-        >
-          <Plus aria-hidden />
-          더보기
-        </DropdownMenuTrigger>
-        <DropdownMenuContent
-          finalFocus={() => editor.current?.dom}
-          className="w-52"
-        >
-          <DropdownMenuItem onClick={() => format("minor")}>
-            <Heading3 aria-hidden />
-            작은 제목
-            <DropdownMenuShortcut>###</DropdownMenuShortcut>
-          </DropdownMenuItem>
-          <DropdownMenuItem
-            onClick={() => format("quote", toggleLine("quote"))}
-          >
-            <Quote aria-hidden />
-            인용
-            <DropdownMenuShortcut>&gt;</DropdownMenuShortcut>
-          </DropdownMenuItem>
-          <DropdownMenuItem onClick={() => format("code", toggleLine("code"))}>
-            <SquareCode aria-hidden />
-            코드 블록
-            <DropdownMenuShortcut>```</DropdownMenuShortcut>
-          </DropdownMenuItem>
-          <DropdownMenuItem onClick={() => run(insertDivider)}>
-            <Minus aria-hidden />
-            구분선
-            <DropdownMenuShortcut>---</DropdownMenuShortcut>
-          </DropdownMenuItem>
-        </DropdownMenuContent>
-      </DropdownMenu>
-      <div className="flex items-center gap-0.5">
-        <Separator orientation="vertical" className="mx-1 my-1.5" />
+      <TabsList
+        aria-label="편집 도구 선택"
+        className="max-w-46 min-w-0 flex-1 bg-transparent p-0 group-data-horizontal/tabs:h-9 md:hidden"
+      >
+        {Object.entries({ paragraph: "문단", text: "글자", edit: "편집" }).map(
+          ([value, label]) => (
+            <TabsTrigger
+              key={value}
+              value={value}
+              className="px-1 text-[13px] font-semibold data-active:bg-card data-active:text-primary"
+            >
+              {label}
+            </TabsTrigger>
+          )
+        )}
+      </TabsList>
+      <TabsContent
+        value="paragraph"
+        {...panelProps}
+        className="max-md:order-last max-md:grid max-md:shrink-0 max-md:basis-full max-md:grid-cols-[3fr_3fr_1fr] max-md:items-center max-md:gap-1 max-md:data-hidden:hidden md:contents"
+      >
         <Options
-          label="글자 서식"
-          options={styles}
-          value={activeStyles}
-          multiple
-          onPress={(name) =>
-            run(toggleMark(minutesSchema.marks[name as MarkName]))
-          }
+          label="문단 서식"
+          options={headings}
+          value={[active]}
+          named
+          // 눌린 서식을 다시 누르면 섞인 선택을 그 서식으로 맞춥니다.
+          onPress={(kind) => format(kind as Kind)}
         />
-        <ToolbarLink
-          editor={editor}
-          current={link}
-          open={linkOpen}
-          onOpenChange={onLinkOpenChange}
+        <Options
+          label="목록"
+          options={lists}
+          value={[active]}
+          onPress={(kind) => format(kind as Kind, toggleLine(kind as Kind))}
         />
-      </div>
-      <div className="flex items-center gap-0.5">
-        <Separator orientation="vertical" className="mx-1 my-1.5" />
-        <Tool
-          label="내어쓰기"
-          icon={IndentDecrease}
-          onClick={() => run(indent(-1))}
-        />
-        <Tool
-          label="들여쓰기"
-          icon={IndentIncrease}
-          onClick={() => run(indent(1))}
-        />
-      </div>
-      <div className="flex items-center gap-0.5">
-        <Tool
-          label="위로 이동"
-          icon={ArrowUp}
-          onClick={() => run(shiftLine(-1))}
-        />
-        <Tool
-          label="아래로 이동"
-          icon={ArrowDown}
-          onClick={() => run(shiftLine(1))}
-        />
-        <TopicNote editor={editor} />
-      </div>
+        <DropdownMenu>
+          <DropdownMenuTrigger
+            render={
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                aria-label="서식 더보기"
+                className={cn(
+                  "h-8 gap-1 px-2 text-[13px] max-md:h-9 max-md:w-full max-md:px-0",
+                  more.includes(active) && "bg-accent text-accent-foreground"
+                )}
+              />
+            }
+          >
+            <Ellipsis aria-hidden className="size-4 md:hidden" />
+            <Plus aria-hidden className="max-md:hidden" />
+            <span className="max-md:hidden">더보기</span>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent
+            finalFocus={() => editor.current?.dom}
+            className="w-52"
+          >
+            <DropdownMenuItem onClick={() => format("minor")}>
+              <Heading3 aria-hidden />
+              작은 제목
+              <DropdownMenuShortcut>###</DropdownMenuShortcut>
+            </DropdownMenuItem>
+            <DropdownMenuItem
+              onClick={() => format("quote", toggleLine("quote"))}
+            >
+              <Quote aria-hidden />
+              인용
+              <DropdownMenuShortcut>&gt;</DropdownMenuShortcut>
+            </DropdownMenuItem>
+            <DropdownMenuItem
+              onClick={() => format("code", toggleLine("code"))}
+            >
+              <SquareCode aria-hidden />
+              코드 블록
+              <DropdownMenuShortcut>```</DropdownMenuShortcut>
+            </DropdownMenuItem>
+            <DropdownMenuItem onClick={() => run(insertDivider)}>
+              <Minus aria-hidden />
+              구분선
+              <DropdownMenuShortcut>---</DropdownMenuShortcut>
+            </DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
+      </TabsContent>
+      <TabsContent
+        value="text"
+        {...panelProps}
+        className="max-md:order-last max-md:basis-full max-md:data-hidden:hidden md:contents"
+      >
+        <div className="flex items-center gap-0.5 max-md:max-w-57">
+          <Separator
+            orientation="vertical"
+            className="mx-1 my-1.5 max-md:hidden"
+          />
+          <Options
+            label="글자 서식"
+            options={styles}
+            value={activeStyles}
+            multiple
+            onPress={(name) =>
+              run(toggleMark(minutesSchema.marks[name as MarkName]))
+            }
+          />
+          <ToolbarLink
+            editor={editor}
+            current={link}
+            open={linkOpen}
+            onOpenChange={onLinkOpenChange}
+          />
+        </div>
+      </TabsContent>
+      <TabsContent
+        value="edit"
+        {...panelProps}
+        className="max-md:order-last max-md:flex max-md:basis-full max-md:items-center max-md:justify-between max-md:data-hidden:hidden md:contents"
+      >
+        <div className="flex items-center gap-0.5">
+          <Separator
+            orientation="vertical"
+            className="mx-1 my-1.5 max-md:hidden"
+          />
+          <Tool
+            label="내어쓰기"
+            icon={IndentDecrease}
+            onClick={() => run(indent(-1))}
+          />
+          <Tool
+            label="들여쓰기"
+            icon={IndentIncrease}
+            onClick={() => run(indent(1))}
+          />
+        </div>
+        <div className="flex items-center gap-0.5 max-md:flex-1 max-md:gap-0 max-md:[&>button:last-child]:ml-auto">
+          <Tool
+            label="위로 이동"
+            icon={ArrowUp}
+            onClick={() => run(shiftLine(-1))}
+          />
+          <Tool
+            label="아래로 이동"
+            icon={ArrowDown}
+            onClick={() => run(shiftLine(1))}
+          />
+          <TopicNote editor={editor} />
+        </div>
+      </TabsContent>
       <div className="ml-auto flex items-center gap-0.5">
         <Tool
           label="실행 취소"
@@ -463,6 +521,6 @@ export function DocumentToolbar({
           onClick={() => run(redo)}
         />
       </div>
-    </div>
+    </Tabs>
   )
 }

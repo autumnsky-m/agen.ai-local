@@ -105,7 +105,7 @@ function FolderCard({
   const { openProject } = useQuotePreviews()
   const descriptionId = useId()
   const triggerRef = useRef<HTMLButtonElement>(null)
-  const { name, quotes, latestIssueDate } = folder
+  const { name, quotes, minutes, latestIssueDate } = folder
   return (
     <li className="relative min-w-0">
       <button
@@ -116,7 +116,7 @@ function FolderCard({
         onClick={() => openProject(name)}
         className="group relative flex h-full w-full cursor-pointer items-center gap-3.5 rounded-2xl border bg-card p-4 pr-14 text-left shadow-xs transition outline-none hover:border-primary/50 hover:shadow-sm focus-visible:ring-2 focus-visible:ring-ring @min-[28rem]:flex-col @min-[28rem]:items-start @min-[28rem]:gap-4 @min-[28rem]:p-5"
       >
-        <FolderIcon empty={!quotes.length} />
+        <FolderIcon empty={!quotes.length && !minutes.length} />
         <div className="grid min-w-0 flex-1 gap-1.5 @min-[28rem]:w-full @min-[28rem]:content-between">
           <span className="line-clamp-2 text-base leading-6 font-semibold tracking-tight wrap-anywhere break-keep group-hover:text-accent-foreground">
             {name}
@@ -126,22 +126,24 @@ function FolderCard({
             className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[13px] text-muted-foreground tabular-nums"
           >
             <span>견적 {formatNumber(quotes.length)}건</span>
+            <span>회의록 {formatNumber(minutes.length)}건</span>
             {latestIssueDate && (
               <>
-                <span
-                  aria-hidden
-                  className="size-0.5 rounded-full bg-muted-foreground/60"
-                />
-                <time dateTime={latestIssueDate}>
-                  <span className="sr-only">최근 작성일 </span>
-                  {formatDate(latestIssueDate, "yyyy. MM. dd.")}
+                <time className="basis-full text-xs" dateTime={latestIssueDate}>
+                  최근 작성일 {formatDate(latestIssueDate, "yyyy. MM. dd.")}
                 </time>
               </>
             )}
           </span>
         </div>
       </button>
+      {/* 확인 중 문서 구성이 바뀐 폴더는 같은 건수여도 이동 대상을 다시 확인한다. */}
       <ProjectItemMenu
+        key={JSON.stringify([
+          folder.version,
+          quotes.map((q) => q.id).sort(),
+          minutes.map((m) => m.id).sort(),
+        ])}
         name={name}
         folder={folder}
         triggerRef={triggerRef}

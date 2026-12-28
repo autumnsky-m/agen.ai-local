@@ -1,3 +1,4 @@
+import { minutesStore } from "@/lib/minutes-store/store"
 import type { Metadata } from "next"
 import { requireMember } from "@/lib/auth/session"
 
@@ -10,5 +11,11 @@ export const metadata: Metadata = {
 
 export default async function QuoteListPage() {
   await requireMember()
-  return <QuoteList {...await quoteStore.listProjects()} />
+  const [projects, minutes] = await Promise.all([
+    quoteStore.listProjects(),
+    minutesStore.list(),
+  ])
+  return (
+    <QuoteList {...projects} minutes={minutes.filter((row) => row.project)} />
+  )
 }
